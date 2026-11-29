@@ -23,11 +23,28 @@ jobs:
               "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",
               data=body,
               headers={"Content-Type": "application/json", "x-goog-api-key": os.environ["GEMINI_API_KEY"]})
-          try:
-              r = json.load(urllib.request.urlopen(req, timeout=300))
-              out = "".join(p.get("text", "") for p in r["candidates"][0]["content"]["parts"])
-          except urllib.error.HTTPError as e:
-              out = "HTTP %d\n%s" % (e.code, e.read().decode()[:2000])
+          import time
+          out = ""
+          for model in ["gemini-2.5-pro", "gemini-flash-latest", "gemini-2.5-flash"]:
+              for attempt in range(5):
+                  req = urllib.request.Request(
+                      "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent" % model,
+                      data=body,
+                      headers={"Content-Type": "application/json", "x-goog-api-key": os.environ["GEMINI_API_KEY"]})
+                  try:
+                      r = json.load(urllib.request.urlopen(req, timeout=600))
+                      out = "[model: %s]\n" % model + "".join(p.get("text", "") for p in r["candidates"][0]["content"]["parts"])
+                      break
+                  except urllib.error.HTTPError as e:
+                      out = "HTTP %d (%s)\n%s" % (e.code, model, e.read().decode()[:1500])
+                      if e.code not in (429, 500, 503):
+                          break
+                      time.sleep(30)
+                  except Exception as e:
+                      out = "ERR %s (%s)" % (e, model)
+                      time.sleep(30)
+              if not out.startswith(("HTTP", "ERR")):
+                  break
           open('gemini/answer.txt', 'w', encoding='utf-8').write(out)
           print(out[:500])
           PY
