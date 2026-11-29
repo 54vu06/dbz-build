@@ -7,6 +7,7 @@ permissions:
 jobs:
   ask:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Call Gemini
@@ -18,16 +19,29 @@ jobs:
           python3 - <<'PY'
           import json, os, urllib.request, urllib.error
           prompt = open('lag_handoff/prompt.txt', encoding='utf-8').read()
+          import time
           body = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode()
-          req = urllib.request.Request(
-              "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",
-              data=body,
-              headers={"Content-Type": "application/json", "x-goog-api-key": os.environ["GEMINI_API_KEY"]})
-          try:
-              r = json.load(urllib.request.urlopen(req, timeout=300))
-              out = "".join(p.get("text", "") for p in r["candidates"][0]["content"]["parts"])
-          except urllib.error.HTTPError as e:
-              out = "HTTP %d\n%s" % (e.code, e.read().decode()[:2000])
+          out = ""
+          done = False
+          for attempt in range(6):
+              for model in ("gemini-flash-latest", "gemini-3.8-flash"):
+                  req = urllib.request.Request(
+                      "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent" % model,
+                      data=body,
+                      headers={"Content-Type": "application/json", "x-goog-api-key": os.environ["GEMINI_API_KEY"]})
+                  try:
+                      r = json.load(urllib.request.urlopen(req, timeout=240))
+                      out = "".join(p.get("text", "") for p in r["candidates"][0]["content"]["parts"])
+                      done = True
+                      break
+                  except urllib.error.HTTPError as e:
+                      out = "HTTP %d (%s)\n%s" % (e.code, model, e.read().decode()[:2000])
+                  except Exception as e:
+                      out = "ERR (%s) %r" % (model, e)
+                  print(out[:200], flush=True)
+              if done:
+                  break
+              time.sleep(30 * (attempt + 1))
           open('lag_handoff/answer.txt', 'w', encoding='utf-8').write(out)
           print(out[:500])
           PY
