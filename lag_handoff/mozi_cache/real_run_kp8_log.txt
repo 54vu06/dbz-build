@@ -1,0 +1,387 @@
+#START diag8 pwd=C:/Users/AchLee/Desktop/Claude專用資料夾/[FC七龍珠Z1+2+3+外傳]同人_Ver1.072_AchLee繁化魔改超級撒旦版
+#START diag8 pwd=C:/Users/AchLee/Desktop/Claude專用資料夾/[FC七龍珠Z1+2+3+外傳]同人_Ver1.072_AchLee繁化魔改超級撒旦版
+#START diag8 pwd=C:/Users/AchLee/Desktop/Claude專用資料夾/[FC七龍珠Z1+2+3+外傳]同人_Ver1.072_AchLee繁化魔改超級撒旦版
+[2] 兩次畫面更新間的運算時間 408 ms ws=0 | Bitmap.draw_text=3ms(8) partyc=[3, 4] scombo=
+[3] 兩次畫面更新間的運算時間 34 ms ws=0 | Bitmap.blt=0ms(1) partyc=[3, 4] scombo=
+#AVG 300frames avg=2.0ms max=408ms n33=2 n60=1 nogc=true ws=0 fr=300
+#AVG 300frames avg=1.1ms max=5ms n33=0 n60=0 nogc=true ws=0 fr=600
+#AVG 300frames avg=1.0ms max=6ms n33=0 n60=0 nogc=true ws=0 fr=900
+#AVG 300frames avg=1.0ms max=8ms n33=0 n60=0 nogc=true ws=0 fr=1200
+#AVG 300frames avg=0.8ms max=2ms n33=0 n60=0 nogc=true ws=0 fr=1500
+#AVG 300frames avg=1.0ms max=4ms n33=0 n60=0 nogc=true ws=0 fr=1800
+[1942] 兩次畫面更新間的運算時間 424 ms ws=0 | Bitmap.draw_text=3ms(14) Bitmap.blt=0ms(7) partyc=[3, 4] scombo=
+#AVG 300frames avg=1.9ms max=424ms n33=1 n60=1 nogc=true ws=0 fr=2100
+[2171] 兩次畫面更新間的運算時間 93 ms ws=0 | Bitmap.blt=0ms(1) partyc=[3, 4] scombo=
+[2173] 兩次畫面更新間的運算時間 250 ms ws=0 | Bitmap.draw_text=16ms(12) Bitmap.blt=0ms(1) partyc=[3, 4] scombo=
+#AVG 300frames avg=2.0ms max=250ms n33=2 n60=2 nogc=true ws=0 fr=2400
+#AVG 300frames avg=0.6ms max=19ms n33=0 n60=0 nogc=true ws=0 fr=2700
+[3000] 兩次畫面更新間的運算時間 421 ms ws=0 | Bitmap.draw_text=4ms(14) Bitmap.blt=0ms(7) partyc=[3, 4] scombo=
+#AVG 300frames avg=1.5ms max=421ms n33=1 n60=1 nogc=true ws=0 fr=3000
+#AVG 300frames avg=0.1ms max=1ms n33=0 n60=0 nogc=true ws=0 fr=3300
+[3307] 兩次畫面更新間的運算時間 359 ms ws=0 | Bitmap.draw_text=24ms(37) Bitmap.blt=4ms(35) partyc=[3, 4] scombo=
+[3589] 兩次畫面更新間的運算時間 4815 ms ws=0 | Bitmap.blt=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[3590] 兩次畫面更新間的運算時間 90 ms ws=0 | Bitmap.draw_text=1ms(8) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[3591] 兩次畫面更新間的運算時間 254 ms ws=0 | Bitmap.draw_text=1ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=18.6ms max=4815ms n33=4 n60=4 nogc=true ws=0 fr=3600
+[3612] 兩次畫面更新間的運算時間 185 ms ws=0 | Bitmap.draw_text=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[3623] 兩次畫面更新間的運算時間 34 ms ws=0 | Bitmap.draw_text=4ms(6) Bitmap.blt=3ms(50) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=7.7ms max=185ms n33=2 n60=1 nogc=true ws=0 fr=3900
+#AVG 300frames avg=7.4ms max=14ms n33=0 n60=0 nogc=true ws=1 fr=4200
+#AVG 300frames avg=7.4ms max=14ms n33=0 n60=0 nogc=true ws=2 fr=4500
+#AVG 300frames avg=6.8ms max=14ms n33=0 n60=0 nogc=true ws=0 fr=4800
+[4906] 兩次畫面更新間的運算時間 51 ms ws=0 | Bitmap.blt=45ms(25) Bitmap.draw_text=1ms(3) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=7.7ms max=51ms n33=1 n60=0 nogc=true ws=1 fr=5100
+#AVG 300frames avg=7.3ms max=13ms n33=0 n60=0 nogc=true ws=2 fr=5400
+#AVG 300frames avg=6.7ms max=15ms n33=0 n60=0 nogc=true ws=1 fr=5700
+#AVG 300frames avg=7.5ms max=13ms n33=0 n60=0 nogc=true ws=2 fr=6000
+#AVG 300frames avg=7.3ms max=13ms n33=0 n60=0 nogc=true ws=2 fr=6300
+#AVG 300frames avg=6.8ms max=17ms n33=0 n60=0 nogc=true ws=1 fr=6600
+#AVG 300frames avg=7.3ms max=13ms n33=0 n60=0 nogc=true ws=2 fr=6900
+#AVG 300frames avg=6.8ms max=13ms n33=0 n60=0 nogc=true ws=0 fr=7200
+#AVG 300frames avg=7.7ms max=14ms n33=0 n60=0 nogc=true ws=2 fr=7500
+#AVG 300frames avg=7.6ms max=13ms n33=0 n60=0 nogc=true ws=2 fr=7800
+[7801] 兩次畫面更新間的運算時間 81 ms ws=2 | Bitmap.blt=1ms(25) Bitmap.draw_text=1ms(3) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=7.4ms max=81ms n33=1 n60=1 nogc=true ws=2 fr=8100
+#AVG 300frames avg=6.5ms max=12ms n33=0 n60=0 nogc=true ws=0 fr=8400
+#AVG 300frames avg=7.5ms max=13ms n33=0 n60=0 nogc=true ws=2 fr=8700
+#AVG 300frames avg=7.3ms max=14ms n33=0 n60=0 nogc=true ws=2 fr=9000
+#AVG 300frames avg=7.5ms max=17ms n33=0 n60=0 nogc=true ws=2 fr=9300
+#AVG 300frames avg=7.6ms max=15ms n33=0 n60=0 nogc=true ws=2 fr=9600
+#AVG 300frames avg=7.5ms max=11ms n33=0 n60=0 nogc=true ws=2 fr=9900
+#AVG 300frames avg=7.4ms max=14ms n33=0 n60=0 nogc=true ws=2 fr=10200
+#AVG 300frames avg=6.5ms max=15ms n33=0 n60=0 nogc=true ws=0 fr=10500
+#AVG 300frames avg=7.6ms max=14ms n33=0 n60=0 nogc=true ws=2 fr=10800
+#AVG 300frames avg=7.4ms max=12ms n33=0 n60=0 nogc=true ws=2 fr=11100
+#AVG 300frames avg=6.8ms max=14ms n33=0 n60=0 nogc=true ws=0 fr=11400
+#AVG 300frames avg=7.6ms max=11ms n33=0 n60=0 nogc=true ws=0 fr=11700
+#AVG 300frames avg=7.5ms max=12ms n33=0 n60=0 nogc=true ws=1 fr=12000
+#AVG 300frames avg=7.4ms max=12ms n33=0 n60=0 nogc=true ws=2 fr=12300
+#AVG 300frames avg=7.8ms max=16ms n33=0 n60=0 nogc=true ws=2 fr=12600
+#AVG 300frames avg=7.5ms max=13ms n33=0 n60=0 nogc=true ws=2 fr=12900
+#AVG 300frames avg=7.4ms max=12ms n33=0 n60=0 nogc=true ws=2 fr=13200
+#AVG 300frames avg=7.4ms max=15ms n33=0 n60=0 nogc=true ws=2 fr=13500
+#AVG 300frames avg=7.2ms max=13ms n33=0 n60=0 nogc=true ws=2 fr=13800
+#AVG 300frames avg=7.6ms max=21ms n33=0 n60=0 nogc=true ws=2 fr=14100
+#AVG 300frames avg=7.3ms max=14ms n33=0 n60=0 nogc=true ws=2 fr=14400
+[14640] 兩次畫面更新間的運算時間 170 ms ws=0 | Bitmap.draw_text=1ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=6.2ms max=170ms n33=1 n60=1 nogc=true ws=0 fr=14700
+#AVG 300frames avg=3.7ms max=6ms n33=0 n60=0 nogc=true ws=0 fr=15000
+[15065] 兩次畫面更新間的運算時間 186 ms ws=0 | Bitmap.draw_text=1ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=7.2ms max=186ms n33=1 n60=1 nogc=true ws=0 fr=15300
+#AVG 300frames avg=7.5ms max=12ms n33=0 n60=0 nogc=true ws=1 fr=15600
+#AVG 300frames avg=7.4ms max=14ms n33=0 n60=0 nogc=true ws=2 fr=15900
+#AVG 300frames avg=6.4ms max=13ms n33=0 n60=0 nogc=true ws=0 fr=16200
+#START diag8 pwd=C:/Users/AchLee/Desktop/Claude專用資料夾/[FC七龍珠Z1+2+3+外傳]同人_Ver1.072_AchLee繁化魔改超級撒旦版
+[2] 兩次畫面更新間的運算時間 411 ms ws=0 | Bitmap.draw_text=3ms(8) partyc=[3, 4] scombo=
+[3] 兩次畫面更新間的運算時間 30 ms ws=0 | Bitmap.blt=0ms(1) partyc=[3, 4] scombo=
+#AVG 300frames avg=2.0ms max=411ms n33=1 n60=1 nogc=true ws=0 fr=300
+#AVG 300frames avg=0.8ms max=5ms n33=0 n60=0 nogc=true ws=0 fr=600
+#AVG 300frames avg=0.9ms max=8ms n33=0 n60=0 nogc=true ws=0 fr=900
+#AVG 300frames avg=0.9ms max=8ms n33=0 n60=0 nogc=true ws=0 fr=1200
+#AVG 300frames avg=0.7ms max=2ms n33=0 n60=0 nogc=true ws=0 fr=1500
+[1635] 兩次畫面更新間的運算時間 421 ms ws=0 | Bitmap.draw_text=4ms(14) Bitmap.blt=1ms(7) partyc=[3, 4] scombo=
+#AVG 300frames avg=1.9ms max=421ms n33=1 n60=1 nogc=true ws=0 fr=1800
+[1867] 兩次畫面更新間的運算時間 349 ms ws=0 | Bitmap.draw_text=22ms(37) Bitmap.blt=1ms(35) partyc=[3, 4] scombo=
+#AVG 300frames avg=1.4ms max=349ms n33=1 n60=1 nogc=true ws=0 fr=2100
+#AVG 300frames avg=0.2ms max=2ms n33=0 n60=0 nogc=true ws=0 fr=2400
+[2470] 兩次畫面更新間的運算時間 4797 ms ws=0 | Bitmap.blt=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[2471] 兩次畫面更新間的運算時間 92 ms ws=0 | Bitmap.draw_text=2ms(8) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[2472] 兩次畫面更新間的運算時間 253 ms ws=0 | Bitmap.draw_text=1ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[2493] 兩次畫面更新間的運算時間 185 ms ws=0 | Bitmap.draw_text=1ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[2504] 兩次畫面更新間的運算時間 32 ms ws=0 | Bitmap.draw_text=2ms(6) Bitmap.blt=1ms(50) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=22.9ms max=4797ms n33=4 n60=4 nogc=true ws=2 fr=2700
+#AVG 300frames avg=7.2ms max=12ms n33=0 n60=0 nogc=true ws=0 fr=3000
+[3053] 兩次畫面更新間的運算時間 170 ms ws=0 | Bitmap.draw_text=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[3074] 兩次畫面更新間的運算時間 171 ms ws=0 | Bitmap.draw_text=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=4.4ms max=171ms n33=2 n60=2 nogc=true ws=0 fr=3300
+[3393] 兩次畫面更新間的運算時間 171 ms ws=0 | Bitmap.draw_text=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[3404] 兩次畫面更新間的運算時間 26 ms ws=0 | partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=3.4ms max=171ms n33=1 n60=1 nogc=true ws=0 fr=3600
+#AVG 300frames avg=2.4ms max=4ms n33=0 n60=0 nogc=true ws=0 fr=3900
+[4176] 兩次畫面更新間的運算時間 1178 ms ws=0 | partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[4177] 兩次畫面更新間的運算時間 843 ms ws=0 | pre_update=58ms(1) output_back=33ms(1) output_status=22ms(1) Bitmap.blt=6ms(167) Bitmap.draw_text=4ms(10) output_card=1ms(1) output_menu=1ms(1) output_mozi=0ms(2) output_cursor=0ms(1) set_cha_put_icon=0ms(9) window_contents_clear=0ms(1) kad56_all_members=0ms(1) output_btl_icon=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=9.4ms max=1178ms n33=2 n60=2 nogc=true ws=0 fr=4200
+[4304] 兩次畫面更新間的運算時間 47 ms ws=0 | pre_update=47ms(1) update=47ms(1) output_card=44ms(1) Bitmap.blt=43ms(27) output_menu=1ms(1) output_btl_icon=1ms(1) output_back=1ms(1) Bitmap.draw_text=1ms(3) output_cursor=0ms(1) window_contents_clear=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=5.0ms max=47ms n33=1 n60=0 nogc=true ws=8 fr=4500
+#AVG 300frames avg=5.6ms max=9ms n33=0 n60=0 nogc=true ws=8 fr=4800
+#AVG 300frames avg=5.5ms max=20ms n33=0 n60=0 nogc=true ws=1 fr=5100
+#AVG 300frames avg=4.6ms max=23ms n33=0 n60=0 nogc=true ws=2 fr=5400
+#AVG 300frames avg=5.0ms max=10ms n33=0 n60=0 nogc=true ws=2 fr=5700
+[5751] 兩次畫面更新間的運算時間 88 ms ws=6 | update=88ms(1) pre_update=88ms(1) output_technique=66ms(1) output_tec_help=35ms(1) get_tec_scombo=29ms(1) output_mozi=20ms(15) output_technique_detail=17ms(7) output_status=17ms(1) Bitmap.draw_text=14ms(65) Bitmap.blt=5ms(205) output_back=2ms(1) output_card=1ms(1) output_btl_icon=1ms(1) set_cha_put_icon=1ms(9) output_menu=1ms(1) output_cursor=0ms(1) kad56_all_members=0ms(1) window_contents_clear=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=5.0ms max=88ms n33=1 n60=1 nogc=true ws=1 fr=6000
+#AVG 300frames avg=4.4ms max=8ms n33=0 n60=0 nogc=true ws=1 fr=6300
+#AVG 300frames avg=5.8ms max=24ms n33=0 n60=0 nogc=true ws=2 fr=6600
+[6790] 兩次畫面更新間的運算時間 32 ms ws=3 | update=32ms(1) pre_update=31ms(1) output_status=25ms(1) Bitmap.blt=11ms(172) Bitmap.draw_text=6ms(8) set_cha_put_icon=3ms(9) kad56_all_members=2ms(1) output_card=2ms(1) chk_scombo_flag_num=2ms(1) output_menu=1ms(1) output_btl_icon=1ms(1) output_mozi=1ms(2) output_back=1ms(1) window_contents_clear=1ms(1) output_cursor=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=7.7ms max=32ms n33=0 n60=0 nogc=true ws=3 fr=6900
+#AVG 300frames avg=5.3ms max=23ms n33=0 n60=0 nogc=true ws=1 fr=7200
+#AVG 300frames avg=4.5ms max=8ms n33=0 n60=0 nogc=true ws=1 fr=7500
+#AVG 300frames avg=5.6ms max=21ms n33=0 n60=0 nogc=true ws=2 fr=7800
+#AVG 300frames avg=5.6ms max=9ms n33=0 n60=0 nogc=true ws=2 fr=8100
+#AVG 300frames avg=5.5ms max=10ms n33=0 n60=0 nogc=true ws=2 fr=8400
+#AVG 300frames avg=5.7ms max=12ms n33=0 n60=0 nogc=true ws=2 fr=8700
+#AVG 300frames avg=5.6ms max=10ms n33=0 n60=0 nogc=true ws=2 fr=9000
+#AVG 300frames avg=4.8ms max=24ms n33=0 n60=0 nogc=true ws=8 fr=9300
+#AVG 300frames avg=6.1ms max=11ms n33=0 n60=0 nogc=true ws=8 fr=9600
+#AVG 300frames avg=4.9ms max=25ms n33=0 n60=0 nogc=true ws=2 fr=9900
+[9951] 兩次畫面更新間的運算時間 61 ms ws=6 | update=61ms(1) pre_update=61ms(1) output_technique=39ms(1) output_mozi=21ms(15) output_status=16ms(1) output_technique_detail=15ms(7) Bitmap.draw_text=14ms(65) Bitmap.blt=10ms(205) output_tec_help=7ms(1) output_back=2ms(1) output_card=2ms(1) output_menu=1ms(1) output_cursor=1ms(1) set_cha_put_icon=1ms(9) get_tec_scombo=1ms(1) window_contents_clear=0ms(1) output_btl_icon=0ms(1) kad56_all_members=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=5.2ms max=61ms n33=1 n60=1 nogc=true ws=6 fr=10200
+[10383] 兩次畫面更新間的運算時間 66 ms ws=6 | pre_update=66ms(1) update=66ms(1) output_technique=45ms(1) output_tec_help=20ms(1) output_mozi=19ms(15) output_status=17ms(1) Bitmap.draw_text=16ms(65) get_tec_scombo=11ms(1) output_technique_detail=10ms(7) set_cha_put_icon=2ms(9) output_card=1ms(1) output_menu=1ms(1) output_btl_icon=1ms(1) output_back=1ms(1) Bitmap.blt=1ms(205) kad56_all_members=0ms(1) output_cursor=0ms(1) window_contents_clear=0ms(1) get_scombo_flag=0ms(17) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[10436] 兩次畫面更新間的運算時間 55 ms ws=6 | pre_update=55ms(1) update=55ms(1) output_technique=34ms(1) output_mozi=20ms(16) output_technique_detail=16ms(9) output_status=16ms(1) Bitmap.draw_text=12ms(63) output_tec_help=10ms(1) Bitmap.blt=4ms(205) get_tec_scombo=3ms(1) get_scombo_flag=2ms(80) output_card=2ms(1) output_menu=1ms(1) output_btl_icon=1ms(1) set_cha_put_icon=1ms(9) output_back=1ms(1) kad56_all_members=0ms(1) output_cursor=0ms(1) window_contents_clear=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[10489] 兩次畫面更新間的運算時間 58 ms ws=6 | update=58ms(1) pre_update=58ms(1) output_technique=37ms(1) output_status=18ms(1) output_mozi=15ms(15) Bitmap.blt=14ms(204) output_technique_detail=12ms(8) Bitmap.draw_text=10ms(62) output_tec_help=10ms(1) get_tec_scombo=4ms(1) get_scombo_flag=2ms(132) output_back=1ms(1) set_cha_put_icon=1ms(9) output_cursor=1ms(1) output_card=1ms(1) window_contents_clear=0ms(1) kad56_all_members=0ms(1) output_btl_icon=0ms(1) output_menu=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=5.3ms max=66ms n33=3 n60=1 nogc=true ws=6 fr=10500
+[10543] 兩次畫面更新間的運算時間 57 ms ws=6 | pre_update=57ms(1) update=57ms(1) output_technique=37ms(1) output_mozi=20ms(16) output_technique_detail=16ms(9) output_status=16ms(1) Bitmap.draw_text=14ms(74) output_tec_help=12ms(1) set_cha_put_icon=5ms(9) Bitmap.blt=4ms(207) output_menu=2ms(1) get_tec_scombo=2ms(1) get_scombo_flag=1ms(21) output_btl_icon=1ms(1) kad56_all_members=0ms(1) window_contents_clear=0ms(1) output_back=0ms(1) output_cursor=0ms(1) output_card=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[10596] 兩次畫面更新間的運算時間 53 ms ws=6 | pre_update=53ms(1) update=53ms(1) output_technique=31ms(1) output_mozi=18ms(15) output_status=17ms(1) Bitmap.draw_text=16ms(62) output_technique_detail=15ms(8) output_tec_help=8ms(1) Bitmap.blt=8ms(204) output_menu=2ms(1) output_card=1ms(1) get_tec_scombo=1ms(1) output_btl_icon=1ms(1) set_cha_put_icon=1ms(9) kad56_all_members=0ms(1) output_cursor=0ms(1) output_back=0ms(1) window_contents_clear=0ms(1) get_scombo_flag=0ms(10) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[10648] 兩次畫面更新間的運算時間 65 ms ws=6 | update=65ms(1) pre_update=65ms(1) output_technique=43ms(1) output_tec_help=19ms(1) output_mozi=18ms(15) output_status=17ms(1) Bitmap.draw_text=15ms(66) get_tec_scombo=12ms(1) output_technique_detail=11ms(7) Bitmap.blt=7ms(205) output_card=2ms(1) set_cha_put_icon=2ms(9) output_menu=1ms(1) output_btl_icon=1ms(1) output_back=1ms(1) kad56_all_members=0ms(1) window_contents_clear=0ms(1) output_cursor=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[10702] 兩次畫面更新間的運算時間 55 ms ws=6 | pre_update=55ms(1) update=55ms(1) output_technique=33ms(1) output_status=18ms(1) output_technique_detail=15ms(8) output_mozi=15ms(15) Bitmap.blt=12ms(204) Bitmap.draw_text=10ms(62) output_tec_help=8ms(1) get_tec_scombo=2ms(1) output_card=1ms(1) output_menu=1ms(1) output_back=1ms(1) output_cursor=1ms(1) set_cha_put_icon=1ms(9) kad56_all_members=0ms(1) window_contents_clear=0ms(1) output_btl_icon=0ms(1) get_scombo_flag=0ms(10) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[10755] 兩次畫面更新間的運算時間 55 ms ws=6 | pre_update=55ms(1) update=55ms(1) output_technique=35ms(1) output_mozi=20ms(16) output_status=16ms(1) output_technique_detail=15ms(9) Bitmap.draw_text=14ms(74) output_tec_help=11ms(1) Bitmap.blt=8ms(207) get_scombo_flag=2ms(21) output_menu=2ms(1) get_tec_scombo=2ms(1) output_card=1ms(1) output_back=1ms(1) kad56_all_members=0ms(1) set_cha_put_icon=0ms(9) output_cursor=0ms(1) output_btl_icon=0ms(1) window_contents_clear=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=5.6ms max=65ms n33=5 n60=1 nogc=true ws=6 fr=10800
+[10808] 兩次畫面更新間的運算時間 55 ms ws=6 | pre_update=55ms(1) update=55ms(1) output_technique=35ms(1) output_status=18ms(1) output_mozi=16ms(15) Bitmap.draw_text=15ms(62) output_technique_detail=12ms(8) output_tec_help=9ms(1) Bitmap.blt=6ms(204) get_tec_scombo=4ms(1) get_scombo_flag=2ms(132) set_cha_put_icon=2ms(9) output_back=1ms(1) output_menu=1ms(1) output_cursor=0ms(1) window_contents_clear=0ms(1) kad56_all_members=0ms(1) output_btl_icon=0ms(1) output_card=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[10861] 兩次畫面更新間的運算時間 55 ms ws=6 | update=55ms(1) pre_update=55ms(1) output_technique=34ms(1) output_mozi=17ms(16) output_status=16ms(1) Bitmap.draw_text=14ms(63) output_technique_detail=13ms(9) Bitmap.blt=11ms(205) output_tec_help=9ms(1) set_cha_put_icon=3ms(9) get_tec_scombo=3ms(1) get_scombo_flag=2ms(80) output_card=1ms(1) output_menu=1ms(1) window_contents_clear=1ms(1) output_btl_icon=1ms(1) output_back=1ms(1) kad56_all_members=0ms(1) output_cursor=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[10914] 兩次畫面更新間的運算時間 54 ms ws=6 | pre_update=54ms(1) update=54ms(1) output_technique=34ms(1) output_mozi=17ms(15) output_status=15ms(1) Bitmap.draw_text=14ms(65) output_technique_detail=11ms(7) output_tec_help=8ms(1) Bitmap.blt=7ms(205) get_tec_scombo=2ms(1) output_card=2ms(1) output_menu=1ms(1) output_back=1ms(1) output_cursor=1ms(1) set_cha_put_icon=1ms(9) kad56_all_members=0ms(1) window_contents_clear=0ms(1) output_btl_icon=0ms(1) get_scombo_flag=0ms(16) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[10967] 兩次畫面更新間的運算時間 53 ms ws=6 | update=53ms(1) pre_update=53ms(1) output_technique=33ms(1) output_mozi=17ms(15) output_status=16ms(1) Bitmap.blt=9ms(205) Bitmap.draw_text=9ms(65) output_tec_help=8ms(1) output_technique_detail=8ms(7) set_cha_put_icon=2ms(9) output_card=2ms(1) output_back=1ms(1) output_cursor=1ms(1) output_menu=0ms(1) window_contents_clear=0ms(1) kad56_all_members=0ms(1) output_btl_icon=0ms(1) get_tec_scombo=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[11020] 兩次畫面更新間的運算時間 52 ms ws=6 | update=52ms(1) pre_update=52ms(1) output_technique=31ms(1) output_status=17ms(1) output_mozi=16ms(15) Bitmap.draw_text=14ms(65) output_technique_detail=9ms(7) Bitmap.blt=8ms(205) output_tec_help=8ms(1) output_menu=1ms(1) set_cha_put_icon=1ms(9) output_back=1ms(1) get_tec_scombo=1ms(1) output_cursor=1ms(1) output_card=1ms(1) get_scombo_flag=0ms(16) window_contents_clear=0ms(1) output_btl_icon=0ms(1) kad56_all_members=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[11073] 兩次畫面更新間的運算時間 60 ms ws=6 | pre_update=60ms(1) update=60ms(1) output_technique=39ms(1) output_mozi=19ms(16) output_status=18ms(1) output_technique_detail=15ms(9) Bitmap.draw_text=11ms(63) output_tec_help=9ms(1) Bitmap.blt=5ms(205) get_tec_scombo=3ms(1) set_cha_put_icon=2ms(9) output_card=1ms(1) output_menu=1ms(1) output_back=1ms(1) kad56_all_members=0ms(1) window_contents_clear=0ms(1) output_cursor=0ms(1) output_btl_icon=0ms(1) get_scombo_flag=0ms(80) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=5.8ms max=60ms n33=6 n60=0 nogc=true ws=6 fr=11100
+[11126] 兩次畫面更新間的運算時間 64 ms ws=6 | pre_update=64ms(1) update=64ms(1) output_technique=43ms(1) output_mozi=22ms(15) Bitmap.draw_text=18ms(62) output_technique_detail=17ms(8) output_status=16ms(1) output_tec_help=10ms(1) Bitmap.blt=5ms(204) get_tec_scombo=3ms(1) output_card=1ms(1) get_scombo_flag=1ms(132) window_contents_clear=1ms(1) output_cursor=1ms(1) set_cha_put_icon=1ms(9) output_back=1ms(1) output_menu=1ms(1) output_btl_icon=0ms(1) kad56_all_members=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[11179] 兩次畫面更新間的運算時間 55 ms ws=6 | update=55ms(1) pre_update=55ms(1) output_technique=36ms(1) output_mozi=17ms(16) output_status=15ms(1) output_technique_detail=13ms(9) Bitmap.draw_text=13ms(63) output_tec_help=10ms(1) Bitmap.blt=8ms(205) set_cha_put_icon=2ms(9) get_scombo_flag=2ms(80) get_tec_scombo=2ms(1) output_card=1ms(1) output_menu=1ms(1) output_btl_icon=1ms(1) output_back=1ms(1) kad56_all_members=0ms(1) window_contents_clear=0ms(1) output_cursor=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[11232] 兩次畫面更新間的運算時間 52 ms ws=6 | pre_update=52ms(1) update=52ms(1) output_technique=32ms(1) output_status=17ms(1) output_mozi=16ms(15) Bitmap.draw_text=11ms(65) output_technique_detail=11ms(7) Bitmap.blt=8ms(205) output_tec_help=7ms(1) get_tec_scombo=2ms(1) output_card=1ms(1) get_scombo_flag=1ms(16) output_back=1ms(1) set_cha_put_icon=1ms(9) output_menu=1ms(1) output_cursor=0ms(1) window_contents_clear=0ms(1) output_btl_icon=0ms(1) kad56_all_members=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[11285] 兩次畫面更新間的運算時間 53 ms ws=6 | update=53ms(1) pre_update=53ms(1) output_technique=32ms(1) output_status=17ms(1) output_mozi=15ms(15) Bitmap.draw_text=12ms(65) output_technique_detail=11ms(7) Bitmap.blt=6ms(205) output_tec_help=6ms(1) set_cha_put_icon=5ms(9) output_menu=1ms(1) output_card=1ms(1) output_btl_icon=1ms(1) output_back=1ms(1) get_tec_scombo=1ms(1) window_contents_clear=0ms(1) output_cursor=0ms(1) kad56_all_members=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=5.7ms max=64ms n33=4 n60=1 nogc=true ws=6 fr=11400
+#AVG 300frames avg=4.9ms max=9ms n33=0 n60=0 nogc=true ws=6 fr=11700
+#AVG 300frames avg=5.0ms max=13ms n33=0 n60=0 nogc=true ws=6 fr=12000
+#AVG 300frames avg=5.2ms max=9ms n33=0 n60=0 nogc=true ws=6 fr=12300
+#AVG 300frames avg=5.0ms max=9ms n33=0 n60=0 nogc=true ws=6 fr=12600
+#AVG 300frames avg=5.0ms max=8ms n33=0 n60=0 nogc=true ws=6 fr=12900
+#AVG 300frames avg=4.9ms max=9ms n33=0 n60=0 nogc=true ws=6 fr=13200
+#AVG 300frames avg=4.9ms max=9ms n33=0 n60=0 nogc=true ws=6 fr=13500
+#AVG 300frames avg=4.8ms max=11ms n33=0 n60=0 nogc=true ws=6 fr=13800
+#AVG 300frames avg=4.7ms max=8ms n33=0 n60=0 nogc=true ws=6 fr=14100
+#AVG 300frames avg=4.9ms max=10ms n33=0 n60=0 nogc=true ws=6 fr=14400
+#START diag8 pwd=C:/Users/AchLee/Desktop/Claude專用資料夾/[FC七龍珠Z1+2+3+外傳]同人_Ver1.072_AchLee繁化魔改超級撒旦版
+[2] 兩次畫面更新間的運算時間 426 ms ws=0 | Bitmap.draw_text=3ms(8) partyc=[3, 4] scombo=
+[3] 兩次畫面更新間的運算時間 29 ms ws=0 | Bitmap.blt=0ms(1) partyc=[3, 4] scombo=
+#AVG 300frames avg=2.2ms max=426ms n33=1 n60=1 nogc=true ws=0 fr=300
+#AVG 300frames avg=0.9ms max=6ms n33=0 n60=0 nogc=true ws=0 fr=600
+#AVG 300frames avg=1.2ms max=6ms n33=0 n60=0 nogc=true ws=0 fr=900
+#AVG 300frames avg=1.0ms max=8ms n33=0 n60=0 nogc=true ws=0 fr=1200
+#AVG 300frames avg=0.8ms max=3ms n33=0 n60=0 nogc=true ws=0 fr=1500
+#AVG 300frames avg=0.9ms max=3ms n33=0 n60=0 nogc=true ws=0 fr=1800
+[1973] 兩次畫面更新間的運算時間 418 ms ws=0 | Bitmap.blt=2ms(7) Bitmap.draw_text=2ms(14) partyc=[3, 4] scombo=
+#AVG 300frames avg=2.0ms max=418ms n33=1 n60=1 nogc=true ws=0 fr=2100
+[2206] 兩次畫面更新間的運算時間 365 ms ws=0 | Bitmap.draw_text=26ms(37) Bitmap.blt=0ms(35) partyc=[3, 4] scombo=
+#AVG 300frames avg=1.4ms max=365ms n33=1 n60=1 nogc=true ws=0 fr=2400
+[2489] 兩次畫面更新間的運算時間 4751 ms ws=0 | Bitmap.blt=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[2490] 兩次畫面更新間的運算時間 80 ms ws=0 | Bitmap.draw_text=2ms(8) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[2491] 兩次畫面更新間的運算時間 253 ms ws=0 | Bitmap.draw_text=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[2512] 兩次畫面更新間的運算時間 186 ms ws=0 | Bitmap.draw_text=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[2523] 兩次畫面更新間的運算時間 35 ms ws=0 | Bitmap.blt=4ms(50) Bitmap.draw_text=3ms(6) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=22.2ms max=4751ms n33=5 n60=4 nogc=true ws=1 fr=2700
+[2955] 兩次畫面更新間的運算時間 171 ms ws=0 | Bitmap.draw_text=1ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[2976] 兩次畫面更新間的運算時間 172 ms ws=0 | Bitmap.draw_text=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=6.7ms max=172ms n33=2 n60=2 nogc=true ws=0 fr=3000
+#AVG 300frames avg=3.7ms max=6ms n33=0 n60=0 nogc=true ws=0 fr=3300
+[3436] 兩次畫面更新間的運算時間 170 ms ws=0 | Bitmap.draw_text=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=3.6ms max=170ms n33=1 n60=1 nogc=true ws=0 fr=3600
+#AVG 300frames avg=2.5ms max=5ms n33=0 n60=0 nogc=true ws=0 fr=3900
+[4031] 兩次畫面更新間的運算時間 1178 ms ws=0 | partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[4032] 兩次畫面更新間的運算時間 844 ms ws=0 | pre_update=62ms(1) output_back=34ms(1) output_status=24ms(1) Bitmap.blt=8ms(167) set_cha_put_icon=4ms(9) Bitmap.draw_text=3ms(10) output_card=2ms(1) output_menu=1ms(1) output_cursor=1ms(1) output_mozi=0ms(2) window_contents_clear=0ms(1) kad56_all_members=0ms(1) output_btl_icon=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=10.4ms max=1178ms n33=2 n60=2 nogc=true ws=0 fr=4200
+[4281] 兩次畫面更新間的運算時間 48 ms ws=0 | pre_update=48ms(1) update=48ms(1) output_back=44ms(1) output_menu=2ms(1) output_btl_icon=1ms(1) output_card=1ms(1) Bitmap.blt=1ms(27) Bitmap.draw_text=1ms(3) output_cursor=0ms(1) window_contents_clear=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=5.5ms max=48ms n33=1 n60=0 nogc=true ws=8 fr=4500
+#AVG 300frames avg=5.2ms max=22ms n33=0 n60=0 nogc=true ws=2 fr=4800
+[4880] 兩次畫面更新間的運算時間 87 ms ws=6 | update=87ms(1) pre_update=87ms(1) output_technique=65ms(1) output_tec_help=35ms(1) get_tec_scombo=27ms(1) output_status=17ms(1) output_mozi=17ms(15) output_technique_detail=13ms(7) Bitmap.blt=10ms(205) Bitmap.draw_text=9ms(65) output_cursor=1ms(1) output_menu=1ms(1) window_contents_clear=1ms(1) set_cha_put_icon=1ms(9) output_back=1ms(1) output_card=1ms(1) output_btl_icon=0ms(1) kad56_all_members=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=5.1ms max=87ms n33=1 n60=1 nogc=true ws=6 fr=5100
+[5334] 兩次畫面更新間的運算時間 66 ms ws=6 | update=66ms(1) pre_update=65ms(1) output_technique=44ms(1) output_mozi=20ms(15) output_tec_help=18ms(1) output_status=17ms(1) Bitmap.draw_text=16ms(65) output_technique_detail=14ms(7) get_tec_scombo=12ms(1) Bitmap.blt=10ms(205) set_cha_put_icon=4ms(9) output_card=1ms(1) get_scombo_flag=1ms(17) output_cursor=1ms(1) output_back=1ms(1) output_menu=1ms(1) window_contents_clear=0ms(1) output_btl_icon=0ms(1) kad56_all_members=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5387] 兩次畫面更新間的運算時間 52 ms ws=6 | pre_update=52ms(1) update=52ms(1) output_technique=32ms(1) output_mozi=18ms(16) output_status=17ms(1) output_technique_detail=14ms(9) Bitmap.draw_text=12ms(63) output_tec_help=9ms(1) Bitmap.blt=5ms(205) get_tec_scombo=2ms(1) output_card=1ms(1) get_scombo_flag=1ms(80) output_cursor=1ms(1) output_menu=1ms(1) set_cha_put_icon=0ms(9) window_contents_clear=0ms(1) output_back=0ms(1) output_btl_icon=0ms(1) kad56_all_members=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=5.2ms max=66ms n33=2 n60=1 nogc=true ws=6 fr=5400
+[5440] 兩次畫面更新間的運算時間 52 ms ws=6 | pre_update=52ms(1) update=52ms(1) output_technique=32ms(1) output_mozi=17ms(15) output_status=16ms(1) output_technique_detail=13ms(8) Bitmap.draw_text=11ms(62) output_tec_help=8ms(1) Bitmap.blt=6ms(204) set_cha_put_icon=3ms(9) get_tec_scombo=3ms(1) output_card=1ms(1) get_scombo_flag=1ms(132) output_btl_icon=1ms(1) output_back=1ms(1) output_menu=1ms(1) window_contents_clear=0ms(1) output_cursor=0ms(1) kad56_all_members=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5493] 兩次畫面更新間的運算時間 60 ms ws=6 | pre_update=60ms(1) update=60ms(1) output_technique=40ms(1) output_mozi=21ms(16) output_technique_detail=18ms(9) output_status=15ms(1) Bitmap.draw_text=14ms(74) output_tec_help=13ms(1) Bitmap.blt=7ms(207) get_tec_scombo=2ms(1) output_card=2ms(1) get_scombo_flag=1ms(21) output_btl_icon=1ms(1) output_back=1ms(1) output_menu=1ms(1) set_cha_put_icon=0ms(9) output_cursor=0ms(1) window_contents_clear=0ms(1) kad56_all_members=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5547] 兩次畫面更新間的運算時間 52 ms ws=6 | pre_update=52ms(1) update=52ms(1) output_technique=32ms(1) output_mozi=17ms(15) output_status=15ms(1) output_technique_detail=14ms(8) Bitmap.draw_text=13ms(62) output_tec_help=8ms(1) Bitmap.blt=7ms(204) output_menu=2ms(1) output_card=1ms(1) get_tec_scombo=1ms(1) output_back=1ms(1) output_cursor=1ms(1) set_cha_put_icon=1ms(9) kad56_all_members=0ms(1) window_contents_clear=0ms(1) output_btl_icon=0ms(1) get_scombo_flag=0ms(10) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5599] 兩次畫面更新間的運算時間 65 ms ws=6 | pre_update=65ms(1) update=65ms(1) output_technique=42ms(1) output_tec_help=18ms(1) output_status=17ms(1) Bitmap.draw_text=13ms(66) Bitmap.blt=13ms(205) output_mozi=13ms(15) get_tec_scombo=11ms(1) output_technique_detail=6ms(7) output_menu=2ms(1) set_cha_put_icon=1ms(9) output_card=1ms(1) window_contents_clear=1ms(1) output_btl_icon=1ms(1) output_back=1ms(1) kad56_all_members=0ms(1) output_cursor=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5652] 兩次畫面更新間的運算時間 52 ms ws=6 | pre_update=52ms(1) update=52ms(1) output_technique=31ms(1) output_status=16ms(1) output_mozi=14ms(15) output_technique_detail=11ms(8) Bitmap.draw_text=11ms(62) output_tec_help=7ms(1) Bitmap.blt=4ms(204) set_cha_put_icon=2ms(9) output_menu=2ms(1) output_card=1ms(1) get_tec_scombo=1ms(1) output_btl_icon=1ms(1) output_back=1ms(1) kad56_all_members=0ms(1) window_contents_clear=0ms(1) output_cursor=0ms(1) get_scombo_flag=0ms(10) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=5.6ms max=65ms n33=5 n60=1 nogc=true ws=6 fr=5700
+[5705] 兩次畫面更新間的運算時間 59 ms ws=6 | pre_update=59ms(1) update=59ms(1) output_technique=37ms(1) output_mozi=20ms(16) output_status=18ms(1) Bitmap.draw_text=17ms(74) output_technique_detail=16ms(9) output_tec_help=11ms(1) Bitmap.blt=7ms(207) get_tec_scombo=2ms(1) output_card=1ms(1) output_menu=1ms(1) output_back=1ms(1) output_cursor=1ms(1) set_cha_put_icon=1ms(9) kad56_all_members=0ms(1) window_contents_clear=0ms(1) output_btl_icon=0ms(1) get_scombo_flag=0ms(21) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5758] 兩次畫面更新間的運算時間 68 ms ws=6 | update=68ms(1) pre_update=68ms(1) output_technique=41ms(1) output_status=24ms(1) output_mozi=21ms(15) output_technique_detail=14ms(8) Bitmap.draw_text=14ms(62) output_tec_help=13ms(1) Bitmap.blt=7ms(204) set_cha_put_icon=5ms(9) get_tec_scombo=4ms(1) get_scombo_flag=2ms(132) output_card=2ms(1) output_back=1ms(1) output_cursor=0ms(1) kad56_all_members=0ms(1) window_contents_clear=0ms(1) output_btl_icon=0ms(1) output_menu=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5811] 兩次畫面更新間的運算時間 54 ms ws=6 | update=54ms(1) pre_update=54ms(1) output_technique=34ms(1) output_status=18ms(1) output_mozi=17ms(16) Bitmap.draw_text=12ms(63) output_technique_detail=11ms(9) output_tec_help=10ms(1) Bitmap.blt=5ms(205) get_tec_scombo=3ms(1) set_cha_put_icon=2ms(9) output_back=1ms(1) output_card=1ms(1) output_cursor=0ms(1) get_scombo_flag=0ms(80) window_contents_clear=0ms(1) kad56_all_members=0ms(1) output_btl_icon=0ms(1) output_menu=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5864] 兩次畫面更新間的運算時間 55 ms ws=6 | pre_update=55ms(1) update=55ms(1) output_technique=33ms(1) output_mozi=20ms(15) output_status=18ms(1) Bitmap.draw_text=12ms(65) output_technique_detail=11ms(7) output_tec_help=9ms(1) Bitmap.blt=6ms(205) set_cha_put_icon=3ms(9) get_tec_scombo=2ms(1) output_card=2ms(1) output_cursor=1ms(1) output_back=1ms(1) kad56_all_members=0ms(1) window_contents_clear=0ms(1) get_scombo_flag=0ms(16) output_btl_icon=0ms(1) output_menu=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5916] 兩次畫面更新間的運算時間 52 ms ws=6 | update=52ms(1) pre_update=52ms(1) output_technique=32ms(1) output_mozi=17ms(15) output_status=16ms(1) output_technique_detail=13ms(7) Bitmap.draw_text=13ms(65) Bitmap.blt=7ms(205) output_tec_help=7ms(1) output_menu=1ms(1) output_card=1ms(1) output_btl_icon=1ms(1) output_back=1ms(1) set_cha_put_icon=1ms(9) get_tec_scombo=1ms(1) output_cursor=0ms(1) window_contents_clear=0ms(1) kad56_all_members=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5969] 兩次畫面更新間的運算時間 53 ms ws=6 | pre_update=53ms(1) update=53ms(1) output_technique=33ms(1) output_mozi=20ms(15) output_status=17ms(1) Bitmap.draw_text=15ms(65) output_technique_detail=12ms(7) output_tec_help=7ms(1) Bitmap.blt=6ms(205) output_cursor=1ms(1) set_cha_put_icon=1ms(9) output_back=1ms(1) output_menu=1ms(1) get_tec_scombo=1ms(1) get_scombo_flag=0ms(16) window_contents_clear=0ms(1) kad56_all_members=0ms(1) output_btl_icon=0ms(1) output_card=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=5.8ms max=68ms n33=6 n60=1 nogc=true ws=6 fr=6000
+[6023] 兩次畫面更新間的運算時間 53 ms ws=6 | pre_update=53ms(1) update=53ms(1) output_technique=32ms(1) output_status=17ms(1) output_mozi=15ms(16) Bitmap.draw_text=12ms(63) output_technique_detail=11ms(9) output_tec_help=8ms(1) Bitmap.blt=5ms(205) get_tec_scombo=3ms(1) get_scombo_flag=2ms(80) output_card=1ms(1) output_menu=1ms(1) output_btl_icon=1ms(1) set_cha_put_icon=1ms(9) output_back=1ms(1) kad56_all_members=0ms(1) output_cursor=0ms(1) window_contents_clear=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[6076] 兩次畫面更新間的運算時間 52 ms ws=6 | update=52ms(1) pre_update=52ms(1) output_technique=32ms(1) output_status=17ms(1) output_mozi=17ms(15) output_technique_detail=12ms(8) Bitmap.draw_text=9ms(62) output_tec_help=9ms(1) Bitmap.blt=6ms(204) get_tec_scombo=4ms(1) get_scombo_flag=2ms(132) output_back=1ms(1) set_cha_put_icon=1ms(9) output_cursor=1ms(1) output_card=1ms(1) window_contents_clear=0ms(1) kad56_all_members=0ms(1) output_btl_icon=0ms(1) output_menu=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[6129] 兩次畫面更新間的運算時間 51 ms ws=6 | update=51ms(1) pre_update=51ms(1) output_technique=32ms(1) output_mozi=18ms(16) output_status=16ms(1) Bitmap.draw_text=14ms(63) output_technique_detail=12ms(9) output_tec_help=10ms(1) Bitmap.blt=8ms(205) get_tec_scombo=4ms(1) get_scombo_flag=2ms(80) set_cha_put_icon=2ms(9) output_card=1ms(1) output_menu=1ms(1) output_back=1ms(1) kad56_all_members=0ms(1) window_contents_clear=0ms(1) output_btl_icon=0ms(1) output_cursor=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[6182] 兩次畫面更新間的運算時間 58 ms ws=6 | pre_update=58ms(1) update=58ms(1) output_technique=33ms(1) output_status=19ms(1) output_mozi=17ms(15) Bitmap.draw_text=12ms(65) output_technique_detail=11ms(7) Bitmap.blt=10ms(205) output_tec_help=8ms(1) output_back=2ms(1) output_card=2ms(1) output_menu=1ms(1) output_cursor=1ms(1) window_contents_clear=0ms(1) set_cha_put_icon=0ms(9) get_scombo_flag=0ms(16) kad56_all_members=0ms(1) output_btl_icon=0ms(1) get_tec_scombo=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[6235] 兩次畫面更新間的運算時間 52 ms ws=6 | update=52ms(1) pre_update=52ms(1) output_technique=32ms(1) output_mozi=18ms(15) output_status=17ms(1) output_technique_detail=11ms(7) Bitmap.draw_text=9ms(65) output_tec_help=7ms(1) Bitmap.blt=5ms(205) output_menu=1ms(1) output_card=1ms(1) set_cha_put_icon=1ms(9) output_cursor=1ms(1) get_tec_scombo=1ms(1) window_contents_clear=0ms(1) output_back=0ms(1) output_btl_icon=0ms(1) kad56_all_members=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=5.5ms max=58ms n33=5 n60=0 nogc=true ws=6 fr=6300
+#AVG 300frames avg=4.9ms max=8ms n33=0 n60=0 nogc=true ws=6 fr=6600
+[6790] 兩次畫面更新間的運算時間 101 ms ws=6 | pre_update=101ms(1) update=101ms(1) Bitmap.blt=96ms(29) output_back=96ms(1) output_card=2ms(1) output_menu=1ms(1) output_btl_icon=1ms(1) Bitmap.draw_text=1ms(2) window_contents_clear=1ms(1) output_cursor=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=5.2ms max=101ms n33=1 n60=1 nogc=true ws=6 fr=6900
+#AVG 300frames avg=4.7ms max=8ms n33=0 n60=0 nogc=true ws=6 fr=7200
+#AVG 300frames avg=5.0ms max=10ms n33=0 n60=0 nogc=true ws=6 fr=7500
+#START diag8 pwd=C:/Users/AchLee/Desktop/Claude專用資料夾/[FC七龍珠Z1+2+3+外傳]同人_Ver1.072_AchLee繁化魔改超級撒旦版
+#START diag8 pwd=C:/Users/AchLee/Desktop/Claude專用資料夾/[FC七龍珠Z1+2+3+外傳]同人_Ver1.072_AchLee繁化魔改超級撒旦版
+[2] 兩次畫面更新間的運算時間 403 ms ws=0 | Bitmap.new=77ms(21) Bitmap.draw_text=2ms(8) partyc=[3, 4] scombo=
+[3] 兩次畫面更新間的運算時間 30 ms ws=0 | Cache.picture=12ms(4) Bitmap.new=10ms(5) Rect.new=0ms(4) Bitmap.blt=0ms(1) partyc=[3, 4] scombo=
+#AVG 300frames avg=2.0ms max=403ms n33=1 n60=1 nogc=true ws=0 fr=300
+#AVG 300frames avg=0.8ms max=5ms n33=0 n60=0 nogc=true ws=0 fr=600
+#AVG 300frames avg=0.9ms max=7ms n33=0 n60=0 nogc=true ws=0 fr=900
+#AVG 300frames avg=0.9ms max=8ms n33=0 n60=0 nogc=true ws=0 fr=1200
+#AVG 300frames avg=0.8ms max=2ms n33=0 n60=0 nogc=true ws=0 fr=1500
+#AVG 300frames avg=0.8ms max=2ms n33=0 n60=0 nogc=true ws=0 fr=1800
+[1826] 兩次畫面更新間的運算時間 428 ms ws=0 | Bitmap.new=10ms(10) Cache.picture=8ms(17) Bitmap.draw_text=1ms(14) Rect.new=0ms(14) KPMozi.dec=0ms(14) Bitmap.blt=0ms(7) partyc=[3, 4] scombo=
+[2059] 兩次畫面更新間的運算時間 357 ms ws=0 | Bitmap.draw_text=29ms(37) Cache.picture=24ms(28) Bitmap.new=21ms(35) Bitmap.blt=2ms(35) Rect.new=1ms(40) partyc=[3, 4] scombo=
+#AVG 300frames avg=2.9ms max=428ms n33=2 n60=2 nogc=true ws=0 fr=2100
+[2343] 兩次畫面更新間的運算時間 4742 ms ws=0 | Bitmap.blt=0ms(1) Rect.new=0ms(1) Cache.picture=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[2344] 兩次畫面更新間的運算時間 84 ms ws=0 | Bitmap.new=61ms(25) Bitmap.draw_text=2ms(8) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[2345] 兩次畫面更新間的運算時間 254 ms ws=0 | Bitmap.draw_text=1ms(1) Bitmap.new=0ms(4) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[2366] 兩次畫面更新間的運算時間 184 ms ws=0 | Bitmap.new=0ms(4) Bitmap.draw_text=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[2377] 兩次畫面更新間的運算時間 34 ms ws=0 | Cache.picture=9ms(4) Bitmap.new=9ms(4) Bitmap.draw_text=4ms(6) Bitmap.blt=1ms(50) Rect.new=0ms(42) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=18.5ms max=4742ms n33=5 n60=4 nogc=true ws=0 fr=2400
+#AVG 300frames avg=7.5ms max=15ms n33=0 n60=0 nogc=true ws=2 fr=2700
+[2812] 兩次畫面更新間的運算時間 169 ms ws=0 | Bitmap.draw_text=1ms(1) Bitmap.new=0ms(4) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[2833] 兩次畫面更新間的運算時間 168 ms ws=0 | Bitmap.draw_text=1ms(1) Bitmap.new=0ms(4) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=5.0ms max=169ms n33=2 n60=2 nogc=true ws=0 fr=3000
+[3228] 兩次畫面更新間的運算時間 171 ms ws=0 | Bitmap.draw_text=1ms(1) Bitmap.new=0ms(4) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=4.2ms max=171ms n33=1 n60=1 nogc=true ws=0 fr=3300
+#AVG 300frames avg=2.4ms max=5ms n33=0 n60=0 nogc=true ws=0 fr=3600
+[3823] 兩次畫面更新間的運算時間 1177 ms ws=0 | partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[3824] 兩次畫面更新間的運算時間 844 ms ws=0 | pre_update=61ms(1) Cache.picture=49ms(72) Bitmap.new=45ms(15) output_back=35ms(1) output_status=22ms(1) Bitmap.blt=9ms(168) Bitmap.draw_text=3ms(10) set_cha_put_icon=2ms(9) output_menu=1ms(1) output_btl_icon=1ms(1) output_mozi=1ms(2) output_card=1ms(1) output_cursor=0ms(1) window_contents_clear=0ms(1) Rect.new=0ms(183) KPMozi.dec=0ms(4) kad56_all_members=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=9.8ms max=1177ms n33=2 n60=2 nogc=true ws=0 fr=3900
+[4081] 兩次畫面更新間的運算時間 63 ms ws=8 | pre_update=63ms(1) update=63ms(1) output_status=57ms(1) Bitmap.draw_text=7ms(11) Bitmap.blt=6ms(168) Cache.picture=5ms(50) output_menu=2ms(1) output_card=2ms(1) output_back=1ms(1) Rect.new=1ms(173) output_btl_icon=1ms(1) kad56_all_members=1ms(1) set_cha_put_icon=1ms(9) Bitmap.new=0ms(2) output_cursor=0ms(1) KPMozi.dec=0ms(4) output_mozi=0ms(2) window_contents_clear=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=5.5ms max=63ms n33=1 n60=1 nogc=true ws=8 fr=4200
+#AVG 300frames avg=6.1ms max=22ms n33=0 n60=0 nogc=true ws=1 fr=4500
+[4560] 兩次畫面更新間的運算時間 27 ms ws=2 | pre_update=27ms(1) update=27ms(1) output_status=21ms(1) Bitmap.blt=8ms(170) Bitmap.draw_text=5ms(8) Cache.picture=3ms(52) set_cha_put_icon=2ms(9) output_card=2ms(1) output_menu=1ms(1) output_btl_icon=1ms(1) output_mozi=1ms(2) Bitmap.new=1ms(2) output_cursor=0ms(1) KPMozi.dec=0ms(4) Rect.new=0ms(179) kad56_all_members=0ms(1) output_back=0ms(1) window_contents_clear=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[4667] 兩次畫面更新間的運算時間 92 ms ws=6 | pre_update=92ms(1) update=92ms(1) output_technique=67ms(1) output_tec_help=36ms(1) get_tec_scombo=29ms(1) output_mozi=18ms(15) output_status=18ms(1) Bitmap.draw_text=16ms(65) output_technique_detail=14ms(7) Cache.picture=12ms(136) Bitmap.blt=11ms(206) Bitmap.new=6ms(16) set_cha_put_icon=3ms(9) output_back=2ms(1) output_card=2ms(1) window_contents_clear=1ms(1) output_btl_icon=1ms(1) output_menu=1ms(1) Rect.new=0ms(218) kad56_all_members=0ms(1) output_cursor=0ms(1) KPMozi.dec=0ms(74) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=5.5ms max=92ms n33=1 n60=1 nogc=true ws=6 fr=4800
+[5091] 兩次畫面更新間的運算時間 70 ms ws=6 | update=70ms(1) pre_update=70ms(1) output_technique=47ms(1) output_tec_help=21ms(1) output_status=19ms(1) output_mozi=17ms(15) Cache.picture=15ms(136) get_tec_scombo=12ms(1) output_technique_detail=10ms(7) Bitmap.draw_text=9ms(65) Bitmap.blt=7ms(206) get_scombo_flag=3ms(17) set_cha_put_icon=2ms(9) output_back=1ms(1) output_menu=1ms(1) output_card=1ms(1) output_cursor=1ms(1) Bitmap.new=0ms(15) KPMozi.dec=0ms(74) kad56_all_members=0ms(1) Rect.new=0ms(218) output_btl_icon=0ms(1) window_contents_clear=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=5.5ms max=70ms n33=1 n60=1 nogc=true ws=6 fr=5100
+[5145] 兩次畫面更新間的運算時間 55 ms ws=6 | update=55ms(1) pre_update=55ms(1) output_technique=34ms(1) output_status=18ms(1) Bitmap.draw_text=17ms(63) output_mozi=17ms(16) output_technique_detail=15ms(9) output_tec_help=10ms(1) Bitmap.blt=8ms(206) Cache.picture=4ms(135) Rect.new=2ms(220) set_cha_put_icon=2ms(9) get_tec_scombo=2ms(1) get_scombo_flag=2ms(80) output_card=1ms(1) output_back=1ms(1) KPMozi.dec=1ms(71) output_cursor=1ms(1) Bitmap.new=0ms(16) kad56_all_members=0ms(1) window_contents_clear=0ms(1) output_btl_icon=0ms(1) output_menu=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5198] 兩次畫面更新間的運算時間 61 ms ws=6 | pre_update=61ms(1) update=61ms(1) output_technique=33ms(1) output_status=23ms(1) Bitmap.draw_text=15ms(62) output_mozi=15ms(15) output_technique_detail=13ms(8) Bitmap.blt=9ms(205) output_tec_help=8ms(1) Cache.picture=5ms(133) get_tec_scombo=4ms(1) kad56_all_members=2ms(1) Bitmap.new=2ms(15) get_scombo_flag=2ms(132) output_card=1ms(1) window_contents_clear=1ms(1) Rect.new=1ms(218) output_cursor=1ms(1) output_back=1ms(1) output_menu=1ms(1) set_cha_put_icon=1ms(9) output_btl_icon=0ms(1) KPMozi.dec=0ms(70) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5251] 兩次畫面更新間的運算時間 58 ms ws=6 | pre_update=58ms(1) update=58ms(1) output_technique=36ms(1) output_mozi=21ms(16) output_technique_detail=18ms(9) output_status=18ms(1) output_tec_help=12ms(1) Bitmap.draw_text=10ms(74) Cache.picture=8ms(148) Bitmap.blt=6ms(208) set_cha_put_icon=4ms(9) Bitmap.new=3ms(16) kad56_all_members=2ms(1) KPMozi.dec=2ms(84) output_card=2ms(1) output_cursor=1ms(1) output_menu=1ms(1) get_tec_scombo=1ms(1) window_contents_clear=0ms(1) Rect.new=0ms(222) output_back=0ms(1) output_btl_icon=0ms(1) get_scombo_flag=0ms(21) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5305] 兩次畫面更新間的運算時間 54 ms ws=6 | update=54ms(1) pre_update=54ms(1) output_technique=33ms(1) output_mozi=18ms(15) output_status=17ms(1) Bitmap.draw_text=14ms(62) output_technique_detail=12ms(8) output_tec_help=8ms(1) Cache.picture=6ms(133) Bitmap.blt=5ms(205) get_tec_scombo=2ms(1) set_cha_put_icon=1ms(9) output_card=1ms(1) Bitmap.new=1ms(15) output_btl_icon=1ms(1) output_back=1ms(1) output_menu=1ms(1) output_cursor=0ms(1) window_contents_clear=0ms(1) Rect.new=0ms(218) KPMozi.dec=0ms(70) kad56_all_members=0ms(1) get_scombo_flag=0ms(10) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5358] 兩次畫面更新間的運算時間 66 ms ws=6 | update=66ms(1) pre_update=66ms(1) output_technique=43ms(1) output_tec_help=18ms(1) output_status=17ms(1) output_mozi=17ms(15) Bitmap.draw_text=15ms(66) Cache.picture=12ms(137) output_technique_detail=9ms(7) get_tec_scombo=9ms(1) Bitmap.blt=7ms(206) output_back=2ms(1) output_card=2ms(1) output_menu=1ms(1) Bitmap.new=1ms(15) KPMozi.dec=1ms(75) output_cursor=1ms(1) set_cha_put_icon=0ms(9) Rect.new=0ms(218) kad56_all_members=0ms(1) output_btl_icon=0ms(1) window_contents_clear=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=6.1ms max=66ms n33=5 n60=2 nogc=true ws=6 fr=5400
+[5410] 兩次畫面更新間的運算時間 56 ms ws=6 | update=56ms(1) pre_update=56ms(1) output_technique=36ms(1) output_mozi=19ms(15) output_status=16ms(1) Bitmap.draw_text=15ms(62) output_technique_detail=15ms(8) output_tec_help=9ms(1) Bitmap.blt=9ms(205) Cache.picture=8ms(133) Bitmap.new=2ms(15) output_card=1ms(1) output_cursor=1ms(1) set_cha_put_icon=1ms(9) output_back=1ms(1) output_menu=1ms(1) get_tec_scombo=1ms(1) window_contents_clear=0ms(1) Rect.new=0ms(218) KPMozi.dec=0ms(70) kad56_all_members=0ms(1) output_btl_icon=0ms(1) get_scombo_flag=0ms(10) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5463] 兩次畫面更新間的運算時間 59 ms ws=6 | update=59ms(1) pre_update=59ms(1) output_technique=38ms(1) output_mozi=22ms(16) output_status=18ms(1) Bitmap.draw_text=17ms(74) output_technique_detail=16ms(9) output_tec_help=12ms(1) Cache.picture=10ms(148) Bitmap.blt=6ms(208) get_tec_scombo=2ms(1) Bitmap.new=1ms(16) output_back=1ms(1) output_cursor=1ms(1) set_cha_put_icon=1ms(9) output_menu=1ms(1) output_card=0ms(1) window_contents_clear=0ms(1) Rect.new=0ms(222) KPMozi.dec=0ms(84) kad56_all_members=0ms(1) output_btl_icon=0ms(1) get_scombo_flag=0ms(21) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5516] 兩次畫面更新間的運算時間 60 ms ws=6 | update=60ms(1) pre_update=60ms(1) output_technique=39ms(1) output_mozi=21ms(15) output_status=17ms(1) output_technique_detail=16ms(8) Cache.picture=15ms(133) output_tec_help=11ms(1) Bitmap.draw_text=11ms(62) Bitmap.blt=5ms(205) set_cha_put_icon=3ms(9) get_tec_scombo=3ms(1) get_scombo_flag=1ms(132) output_card=1ms(1) output_btl_icon=1ms(1) output_back=1ms(1) KPMozi.dec=1ms(70) output_menu=1ms(1) output_cursor=0ms(1) kad56_all_members=0ms(1) Rect.new=0ms(218) window_contents_clear=0ms(1) Bitmap.new=0ms(15) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5569] 兩次畫面更新間的運算時間 57 ms ws=6 | pre_update=57ms(1) update=57ms(1) output_technique=34ms(1) output_status=18ms(1) Bitmap.draw_text=15ms(63) output_mozi=15ms(16) Bitmap.blt=12ms(206) output_technique_detail=10ms(9) output_tec_help=10ms(1) Cache.picture=7ms(135) get_tec_scombo=4ms(1) set_cha_put_icon=2ms(9) output_card=2ms(1) output_back=1ms(1) output_cursor=1ms(1) output_menu=1ms(1) window_contents_clear=0ms(1) Rect.new=0ms(220) KPMozi.dec=0ms(71) Bitmap.new=0ms(16) kad56_all_members=0ms(1) output_btl_icon=0ms(1) get_scombo_flag=0ms(80) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5622] 兩次畫面更新間的運算時間 54 ms ws=6 | update=54ms(1) pre_update=54ms(1) output_technique=33ms(1) output_mozi=17ms(15) output_status=16ms(1) Bitmap.draw_text=10ms(65) Cache.picture=8ms(136) output_tec_help=8ms(1) Bitmap.blt=8ms(206) output_technique_detail=8ms(7) window_contents_clear=1ms(1) output_back=1ms(1) output_card=1ms(1) set_cha_put_icon=1ms(9) output_btl_icon=1ms(1) output_menu=1ms(1) get_tec_scombo=1ms(1) output_cursor=0ms(1) Rect.new=0ms(218) KPMozi.dec=0ms(74) Bitmap.new=0ms(15) kad56_all_members=0ms(1) get_scombo_flag=0ms(16) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5674] 兩次畫面更新間的運算時間 53 ms ws=6 | update=53ms(1) pre_update=53ms(1) output_technique=31ms(1) output_status=18ms(1) output_mozi=15ms(15) output_technique_detail=10ms(7) Bitmap.draw_text=10ms(65) Bitmap.blt=9ms(206) Cache.picture=7ms(136) output_tec_help=7ms(1) output_card=2ms(1) Bitmap.new=1ms(15) output_back=1ms(1) output_btl_icon=1ms(1) Rect.new=1ms(218) get_tec_scombo=1ms(1) output_cursor=0ms(1) set_cha_put_icon=0ms(9) window_contents_clear=0ms(1) KPMozi.dec=0ms(74) kad56_all_members=0ms(1) output_menu=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=6.2ms max=60ms n33=6 n60=0 nogc=true ws=6 fr=5700
+#AVG 300frames avg=5.2ms max=10ms n33=0 n60=0 nogc=true ws=6 fr=6000
+#AVG 300frames avg=5.4ms max=10ms n33=0 n60=0 nogc=true ws=6 fr=6300
+#AVG 300frames avg=5.2ms max=9ms n33=0 n60=0 nogc=true ws=6 fr=6600
+#AVG 300frames avg=6.5ms max=12ms n33=0 n60=0 nogc=true ws=6 fr=6900
+#AVG 300frames avg=5.8ms max=9ms n33=0 n60=0 nogc=true ws=6 fr=7200
+#AVG 300frames avg=5.0ms max=8ms n33=0 n60=0 nogc=true ws=6 fr=7500
+#AVG 300frames avg=5.0ms max=9ms n33=0 n60=0 nogc=true ws=6 fr=7800
+#AVG 300frames avg=5.1ms max=8ms n33=0 n60=0 nogc=true ws=6 fr=8100
+#AVG 300frames avg=5.2ms max=9ms n33=0 n60=0 nogc=true ws=6 fr=8400
+#AVG 300frames avg=5.6ms max=9ms n33=0 n60=0 nogc=true ws=6 fr=8700
+#AVG 300frames avg=5.0ms max=8ms n33=0 n60=0 nogc=true ws=6 fr=9000
+#START diag8 pwd=C:/Users/AchLee/Desktop/Claude專用資料夾/[FC七龍珠Z1+2+3+外傳]同人_Ver1.072_AchLee繁化魔改超級撒旦版
+#START diag8 pwd=C:/Users/AchLee/Desktop/Claude專用資料夾/[FC七龍珠Z1+2+3+外傳]同人_Ver1.072_AchLee繁化魔改超級撒旦版
+[2] 兩次畫面更新間的運算時間 411 ms ws=0 | Bitmap.new=77ms(21) Bitmap.draw_text=3ms(8) partyc=[3, 4] scombo=
+[3] 兩次畫面更新間的運算時間 33 ms ws=0 | Bitmap.new=14ms(5) Cache.picture=13ms(4) Rect.new=0ms(4) Bitmap.blt=0ms(1) partyc=[3, 4] scombo=
+#AVG 300frames avg=2.0ms max=411ms n33=1 n60=1 nogc=true ws=0 fr=300
+#AVG 300frames avg=0.8ms max=6ms n33=0 n60=0 nogc=true ws=0 fr=600
+#AVG 300frames avg=0.9ms max=6ms n33=0 n60=0 nogc=true ws=0 fr=900
+#AVG 300frames avg=0.9ms max=8ms n33=0 n60=0 nogc=true ws=0 fr=1200
+#AVG 300frames avg=0.8ms max=3ms n33=0 n60=0 nogc=true ws=0 fr=1500
+[1795] 兩次畫面更新間的運算時間 428 ms ws=0 | Bitmap.new=8ms(10) Cache.picture=5ms(17) Bitmap.draw_text=2ms(14) Rect.new=1ms(14) KPMozi.dec=0ms(14) Bitmap.blt=0ms(7) partyc=[3, 4] scombo=
+#AVG 300frames avg=2.3ms max=428ms n33=1 n60=1 nogc=true ws=0 fr=1800
+[2029] 兩次畫面更新間的運算時間 355 ms ws=0 | Bitmap.new=27ms(35) Bitmap.draw_text=24ms(37) Cache.picture=21ms(28) Bitmap.blt=3ms(35) Rect.new=0ms(40) partyc=[3, 4] scombo=
+#AVG 300frames avg=1.3ms max=355ms n33=1 n60=1 nogc=true ws=0 fr=2100
+[2313] 兩次畫面更新間的運算時間 4763 ms ws=0 | Bitmap.blt=0ms(1) Rect.new=0ms(1) Cache.picture=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[2314] 兩次畫面更新間的運算時間 93 ms ws=0 | Bitmap.new=70ms(25) Bitmap.draw_text=2ms(8) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[2315] 兩次畫面更新間的運算時間 253 ms ws=0 | Bitmap.new=0ms(4) Bitmap.draw_text=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[2336] 兩次畫面更新間的運算時間 184 ms ws=0 | Bitmap.new=2ms(4) Bitmap.draw_text=1ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[2347] 兩次畫面更新間的運算時間 36 ms ws=0 | Cache.picture=12ms(4) Bitmap.new=10ms(4) Bitmap.blt=2ms(50) Bitmap.draw_text=2ms(6) Rect.new=0ms(42) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=19.3ms max=4763ms n33=5 n60=4 nogc=true ws=0 fr=2400
+#AVG 300frames avg=7.7ms max=15ms n33=0 n60=0 nogc=true ws=2 fr=2700
+[2780] 兩次畫面更新間的運算時間 170 ms ws=0 | Bitmap.new=0ms(4) Bitmap.draw_text=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[2801] 兩次畫面更新間的運算時間 170 ms ws=0 | Bitmap.draw_text=1ms(1) Bitmap.new=0ms(4) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=4.6ms max=170ms n33=2 n60=2 nogc=true ws=0 fr=3000
+[3233] 兩次畫面更新間的運算時間 170 ms ws=0 | Bitmap.new=2ms(4) Bitmap.draw_text=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=4.0ms max=170ms n33=1 n60=1 nogc=true ws=0 fr=3300
+#AVG 300frames avg=2.5ms max=4ms n33=0 n60=0 nogc=true ws=0 fr=3600
+[3827] 兩次畫面更新間的運算時間 1176 ms ws=0 | partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[3828] 兩次畫面更新間的運算時間 846 ms ws=0 | pre_update=65ms(1) Cache.picture=52ms(72) Bitmap.new=44ms(15) output_back=36ms(1) output_status=25ms(1) Bitmap.blt=7ms(168) Bitmap.draw_text=7ms(10) output_menu=2ms(1) output_card=1ms(1) output_btl_icon=1ms(1) output_mozi=1ms(2) set_cha_put_icon=1ms(9) output_cursor=0ms(1) Rect.new=0ms(183) KPMozi.dec=0ms(4) kad56_all_members=0ms(1) window_contents_clear=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=9.8ms max=1176ms n33=2 n60=2 nogc=true ws=0 fr=3900
+#AVG 300frames avg=5.6ms max=23ms n33=0 n60=0 nogc=true ws=8 fr=4200
+#AVG 300frames avg=6.5ms max=25ms n33=0 n60=0 nogc=true ws=1 fr=4500
+[4676] 兩次畫面更新間的運算時間 95 ms ws=6 | pre_update=95ms(1) update=95ms(1) output_technique=70ms(1) output_tec_help=34ms(1) get_tec_scombo=27ms(1) output_mozi=23ms(15) output_status=19ms(1) output_technique_detail=19ms(7) Bitmap.draw_text=15ms(65) Cache.picture=11ms(136) Bitmap.blt=10ms(206) Bitmap.new=4ms(16) output_back=2ms(1) set_cha_put_icon=2ms(9) output_btl_icon=2ms(1) KPMozi.dec=2ms(74) output_card=1ms(1) output_menu=1ms(1) Rect.new=0ms(218) window_contents_clear=0ms(1) kad56_all_members=0ms(1) output_cursor=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=6.1ms max=95ms n33=1 n60=1 nogc=true ws=6 fr=4800
+#AVG 300frames avg=5.7ms max=10ms n33=0 n60=0 nogc=true ws=6 fr=5100
+[5188] 兩次畫面更新間的運算時間 70 ms ws=6 | update=70ms(1) pre_update=70ms(1) output_technique=47ms(1) output_mozi=21ms(15) output_tec_help=20ms(1) output_status=19ms(1) get_tec_scombo=13ms(1) Bitmap.draw_text=12ms(65) Cache.picture=11ms(136) output_technique_detail=10ms(7) Bitmap.blt=4ms(206) set_cha_put_icon=3ms(9) output_card=1ms(1) Rect.new=1ms(218) KPMozi.dec=1ms(74) Bitmap.new=1ms(15) output_btl_icon=1ms(1) output_back=1ms(1) window_contents_clear=1ms(1) get_scombo_flag=1ms(17) output_cursor=0ms(1) kad56_all_members=0ms(1) output_menu=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5241] 兩次畫面更新間的運算時間 56 ms ws=6 | pre_update=56ms(1) update=56ms(1) output_technique=34ms(1) output_mozi=18ms(16) output_status=18ms(1) output_technique_detail=14ms(9) Bitmap.draw_text=12ms(63) Cache.picture=11ms(135) output_tec_help=9ms(1) Bitmap.blt=8ms(206) Bitmap.new=4ms(16) set_cha_put_icon=2ms(9) get_tec_scombo=2ms(1) get_scombo_flag=1ms(80) output_card=1ms(1) output_btl_icon=1ms(1) output_back=1ms(1) output_menu=1ms(1) output_cursor=0ms(1) kad56_all_members=0ms(1) Rect.new=0ms(220) window_contents_clear=0ms(1) KPMozi.dec=0ms(71) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5294] 兩次畫面更新間的運算時間 62 ms ws=6 | update=62ms(1) pre_update=62ms(1) output_technique=38ms(1) output_status=20ms(1) output_mozi=20ms(15) Cache.picture=15ms(133) output_technique_detail=13ms(8) Bitmap.draw_text=11ms(62) output_tec_help=11ms(1) Bitmap.blt=5ms(205) get_tec_scombo=4ms(1) get_scombo_flag=2ms(132) output_card=1ms(1) output_btl_icon=1ms(1) Rect.new=1ms(218) output_back=1ms(1) Bitmap.new=1ms(15) set_cha_put_icon=1ms(9) output_menu=1ms(1) kad56_all_members=0ms(1) KPMozi.dec=0ms(70) window_contents_clear=0ms(1) output_cursor=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5347] 兩次畫面更新間的運算時間 59 ms ws=6 | update=59ms(1) pre_update=59ms(1) output_technique=37ms(1) output_mozi=21ms(16) output_status=18ms(1) output_technique_detail=15ms(9) Bitmap.draw_text=14ms(74) output_tec_help=11ms(1) Cache.picture=8ms(148) Bitmap.blt=3ms(208) get_tec_scombo=3ms(1) get_scombo_flag=2ms(21) output_card=1ms(1) output_menu=1ms(1) output_back=1ms(1) KPMozi.dec=1ms(84) output_cursor=1ms(1) Bitmap.new=0ms(16) set_cha_put_icon=0ms(9) kad56_all_members=0ms(1) Rect.new=0ms(222) output_btl_icon=0ms(1) window_contents_clear=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5400] 兩次畫面更新間的運算時間 52 ms ws=6 | update=52ms(1) pre_update=52ms(1) output_technique=30ms(1) output_mozi=16ms(15) output_status=16ms(1) output_technique_detail=13ms(8) Bitmap.draw_text=13ms(62) Cache.picture=10ms(133) output_tec_help=6ms(1) Bitmap.blt=4ms(205) get_tec_scombo=2ms(1) output_card=2ms(1) get_scombo_flag=1ms(10) window_contents_clear=1ms(1) output_menu=1ms(1) output_btl_icon=1ms(1) Bitmap.new=1ms(15) output_back=1ms(1) set_cha_put_icon=1ms(9) kad56_all_members=0ms(1) output_cursor=0ms(1) KPMozi.dec=0ms(70) Rect.new=0ms(218) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=6.2ms max=70ms n33=5 n60=2 nogc=true ws=6 fr=5400
+[5453] 兩次畫面更新間的運算時間 65 ms ws=6 | update=65ms(1) pre_update=64ms(1) output_technique=43ms(1) output_status=18ms(1) output_mozi=16ms(15) output_tec_help=16ms(1) Bitmap.draw_text=15ms(66) get_tec_scombo=11ms(1) output_technique_detail=10ms(7) Cache.picture=9ms(137) Bitmap.blt=4ms(206) output_btl_icon=1ms(1) output_back=1ms(1) set_cha_put_icon=1ms(9) output_card=1ms(1) window_contents_clear=0ms(1) output_cursor=0ms(1) Rect.new=0ms(218) KPMozi.dec=0ms(75) Bitmap.new=0ms(15) kad56_all_members=0ms(1) output_menu=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5506] 兩次畫面更新間的運算時間 54 ms ws=6 | update=54ms(1) pre_update=54ms(1) output_technique=33ms(1) output_status=16ms(1) output_mozi=16ms(15) Bitmap.draw_text=15ms(62) output_technique_detail=13ms(8) output_tec_help=7ms(1) Cache.picture=6ms(133) Bitmap.blt=4ms(205) set_cha_put_icon=3ms(9) get_tec_scombo=2ms(1) output_card=2ms(1) get_scombo_flag=1ms(10) output_menu=1ms(1) Rect.new=1ms(218) output_btl_icon=1ms(1) output_back=1ms(1) Bitmap.new=1ms(15) kad56_all_members=0ms(1) output_cursor=0ms(1) KPMozi.dec=0ms(70) window_contents_clear=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5559] 兩次畫面更新間的運算時間 56 ms ws=6 | update=56ms(1) pre_update=56ms(1) output_technique=34ms(1) output_mozi=17ms(16) output_status=16ms(1) Bitmap.draw_text=16ms(74) output_technique_detail=13ms(9) Cache.picture=13ms(148) output_tec_help=11ms(1) Bitmap.blt=5ms(208) get_tec_scombo=2ms(1) output_card=2ms(1) get_scombo_flag=1ms(21) output_menu=1ms(1) output_btl_icon=1ms(1) output_back=1ms(1) output_cursor=1ms(1) set_cha_put_icon=0ms(9) Bitmap.new=0ms(16) kad56_all_members=0ms(1) KPMozi.dec=0ms(84) Rect.new=0ms(222) window_contents_clear=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5612] 兩次畫面更新間的運算時間 56 ms ws=6 | update=56ms(1) pre_update=56ms(1) output_technique=32ms(1) output_status=18ms(1) output_mozi=16ms(15) Cache.picture=13ms(133) output_technique_detail=12ms(8) Bitmap.draw_text=9ms(62) Bitmap.blt=8ms(205) output_tec_help=8ms(1) get_tec_scombo=3ms(1) output_card=2ms(1) output_menu=2ms(1) Rect.new=1ms(218) output_back=1ms(1) kad56_all_members=1ms(1) output_cursor=1ms(1) set_cha_put_icon=0ms(9) Bitmap.new=0ms(15) KPMozi.dec=0ms(70) window_contents_clear=0ms(1) output_btl_icon=0ms(1) get_scombo_flag=0ms(132) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5665] 兩次畫面更新間的運算時間 59 ms ws=6 | update=59ms(1) pre_update=58ms(1) output_technique=35ms(1) output_status=20ms(1) output_mozi=17ms(16) Bitmap.draw_text=16ms(63) output_technique_detail=13ms(9) Bitmap.blt=10ms(206) Cache.picture=9ms(135) output_tec_help=9ms(1) get_tec_scombo=2ms(1) get_scombo_flag=1ms(80) output_card=1ms(1) output_back=1ms(1) set_cha_put_icon=1ms(9) KPMozi.dec=1ms(71) output_menu=1ms(1) Bitmap.new=0ms(16) Rect.new=0ms(220) kad56_all_members=0ms(1) window_contents_clear=0ms(1) output_btl_icon=0ms(1) output_cursor=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=6.1ms max=65ms n33=5 n60=1 nogc=true ws=6 fr=5700
+[5718] 兩次畫面更新間的運算時間 55 ms ws=6 | update=55ms(1) pre_update=55ms(1) output_technique=34ms(1) output_mozi=19ms(15) output_status=16ms(1) Bitmap.draw_text=13ms(65) output_technique_detail=13ms(7) Cache.picture=11ms(136) Bitmap.blt=10ms(206) output_tec_help=8ms(1) get_tec_scombo=2ms(1) Bitmap.new=2ms(15) output_back=2ms(1) output_card=2ms(1) output_cursor=1ms(1) get_scombo_flag=0ms(16) window_contents_clear=0ms(1) Rect.new=0ms(218) set_cha_put_icon=0ms(9) KPMozi.dec=0ms(74) kad56_all_members=0ms(1) output_btl_icon=0ms(1) output_menu=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5771] 兩次畫面更新間的運算時間 59 ms ws=6 | update=59ms(1) pre_update=59ms(1) output_technique=35ms(1) output_status=20ms(1) output_mozi=19ms(15) Cache.picture=13ms(136) output_technique_detail=11ms(7) Bitmap.draw_text=10ms(65) output_tec_help=7ms(1) Bitmap.blt=5ms(206) set_cha_put_icon=2ms(9) Bitmap.new=2ms(15) output_cursor=1ms(1) get_tec_scombo=1ms(1) output_menu=1ms(1) output_card=1ms(1) window_contents_clear=0ms(1) Rect.new=0ms(218) KPMozi.dec=0ms(74) output_back=0ms(1) output_btl_icon=0ms(1) kad56_all_members=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=5.8ms max=59ms n33=2 n60=0 nogc=true ws=6 fr=6000
+#AVG 300frames avg=5.4ms max=10ms n33=0 n60=0 nogc=true ws=6 fr=6300
+#AVG 300frames avg=5.2ms max=9ms n33=0 n60=0 nogc=true ws=6 fr=6600
+#AVG 300frames avg=5.3ms max=10ms n33=0 n60=0 nogc=true ws=6 fr=6900
+#AVG 300frames avg=5.2ms max=9ms n33=0 n60=0 nogc=true ws=6 fr=7200
+#AVG 300frames avg=5.5ms max=10ms n33=0 n60=0 nogc=true ws=6 fr=7500
+#AVG 300frames avg=5.2ms max=8ms n33=0 n60=0 nogc=true ws=6 fr=7800
+#AVG 300frames avg=5.1ms max=9ms n33=0 n60=0 nogc=true ws=6 fr=8100
+#AVG 300frames avg=5.2ms max=10ms n33=0 n60=0 nogc=true ws=6 fr=8400
+#AVG 300frames avg=5.1ms max=9ms n33=0 n60=0 nogc=true ws=6 fr=8700
+#START diag8 pwd=C:/Users/AchLee/Desktop/Claude專用資料夾/[FC七龍珠Z1+2+3+外傳]同人_Ver1.072_AchLee繁化魔改超級撒旦版
+#START diag8 pwd=C:/Users/AchLee/Desktop/Claude專用資料夾/[FC七龍珠Z1+2+3+外傳]同人_Ver1.072_AchLee繁化魔改超級撒旦版
+[2] 兩次畫面更新間的運算時間 410 ms ws=0 | Bitmap.draw_text=2ms(8) partyc=[3, 4] scombo=
+[3] 兩次畫面更新間的運算時間 30 ms ws=0 | Bitmap.blt=0ms(1) partyc=[3, 4] scombo=
+#AVG 300frames avg=2.0ms max=410ms n33=1 n60=1 nogc=true ws=0 fr=300
+#AVG 300frames avg=0.8ms max=6ms n33=0 n60=0 nogc=true ws=0 fr=600
+#AVG 300frames avg=0.9ms max=6ms n33=0 n60=0 nogc=true ws=0 fr=900
+#AVG 300frames avg=1.0ms max=8ms n33=0 n60=0 nogc=true ws=0 fr=1200
+#AVG 300frames avg=0.8ms max=2ms n33=0 n60=0 nogc=true ws=0 fr=1500
+[1753] 兩次畫面更新間的運算時間 435 ms ws=0 | Bitmap.draw_text=3ms(14) Bitmap.blt=0ms(7) partyc=[3, 4] scombo=
+#AVG 300frames avg=2.2ms max=435ms n33=1 n60=1 nogc=true ws=0 fr=1800
+[1986] 兩次畫面更新間的運算時間 361 ms ws=0 | Bitmap.draw_text=27ms(37) Bitmap.blt=2ms(35) partyc=[3, 4] scombo=
+#AVG 300frames avg=1.3ms max=361ms n33=1 n60=1 nogc=true ws=0 fr=2100
+[2268] 兩次畫面更新間的運算時間 4769 ms ws=0 | Bitmap.blt=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[2269] 兩次畫面更新間的運算時間 92 ms ws=0 | Bitmap.draw_text=3ms(8) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[2270] 兩次畫面更新間的運算時間 252 ms ws=0 | Bitmap.draw_text=1ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[2291] 兩次畫面更新間的運算時間 186 ms ws=0 | Bitmap.draw_text=2ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[2302] 兩次畫面更新間的運算時間 32 ms ws=0 | Bitmap.draw_text=2ms(6) Bitmap.blt=1ms(50) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=20.4ms max=4769ms n33=4 n60=4 nogc=true ws=1 fr=2400
+#AVG 300frames avg=7.0ms max=13ms n33=0 n60=0 nogc=true ws=0 fr=2700
+[2737] 兩次畫面更新間的運算時間 170 ms ws=0 | Bitmap.draw_text=1ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[2758] 兩次畫面更新間的運算時間 172 ms ws=0 | Bitmap.draw_text=1ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=4.5ms max=172ms n33=2 n60=2 nogc=true ws=0 fr=3000
+[3163] 兩次畫面更新間的運算時間 172 ms ws=0 | Bitmap.draw_text=1ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=3.6ms max=172ms n33=1 n60=1 nogc=true ws=0 fr=3300
+#AVG 300frames avg=2.5ms max=4ms n33=0 n60=0 nogc=true ws=0 fr=3600
+[3756] 兩次畫面更新間的運算時間 1178 ms ws=0 | partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[3757] 兩次畫面更新間的運算時間 845 ms ws=0 | pre_update=60ms(1) output_back=35ms(1) output_status=22ms(1) Bitmap.blt=9ms(167) Bitmap.draw_text=5ms(10) output_card=1ms(1) set_cha_put_icon=1ms(9) output_btl_icon=1ms(1) output_menu=1ms(1) output_mozi=1ms(2) output_cursor=0ms(1) window_contents_clear=0ms(1) kad56_all_members=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=10.3ms max=1178ms n33=2 n60=2 nogc=true ws=0 fr=3900
+#AVG 300frames avg=5.4ms max=22ms n33=0 n60=0 nogc=true ws=8 fr=4200
+#AVG 300frames avg=5.2ms max=23ms n33=0 n60=0 nogc=true ws=2 fr=4500
+[4598] 兩次畫面更新間的運算時間 91 ms ws=6 | update=91ms(1) pre_update=90ms(1) output_technique=67ms(1) output_tec_help=34ms(1) get_tec_scombo=27ms(1) output_mozi=21ms(15) output_technique_detail=20ms(7) output_status=17ms(1) Bitmap.draw_text=13ms(65) Bitmap.blt=9ms(201) output_menu=2ms(1) output_back=2ms(1) set_cha_put_icon=2ms(9) output_card=1ms(1) window_contents_clear=1ms(1) kad56_all_members=0ms(1) output_btl_icon=0ms(1) output_cursor=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=5.1ms max=91ms n33=1 n60=1 nogc=true ws=6 fr=4800
+[5099] 兩次畫面更新間的運算時間 57 ms ws=6 | update=57ms(1) pre_update=56ms(1) output_technique=28ms(1) output_status=22ms(1) output_tec_help=13ms(1) get_tec_scombo=11ms(1) Bitmap.blt=10ms(188) Bitmap.draw_text=8ms(8) set_cha_put_icon=2ms(9) output_card=2ms(1) output_mozi=1ms(15) output_menu=1ms(1) window_contents_clear=1ms(1) output_btl_icon=1ms(1) output_back=1ms(1) output_technique_detail=1ms(7) kad56_all_members=0ms(1) output_cursor=0ms(1) get_scombo_flag=0ms(17) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=5.1ms max=57ms n33=1 n60=0 nogc=true ws=6 fr=5100
+[5152] 兩次畫面更新間的運算時間 44 ms ws=6 | pre_update=44ms(1) update=44ms(1) output_technique=24ms(1) output_status=16ms(1) output_tec_help=9ms(1) Bitmap.blt=8ms(189) Bitmap.draw_text=8ms(16) output_technique_detail=6ms(9) output_mozi=5ms(16) get_tec_scombo=3ms(1) set_cha_put_icon=2ms(9) output_card=1ms(1) get_scombo_flag=1ms(80) output_cursor=1ms(1) output_back=1ms(1) output_menu=1ms(1) window_contents_clear=0ms(1) output_btl_icon=0ms(1) kad56_all_members=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5205] 兩次畫面更新間的運算時間 37 ms ws=6 | pre_update=37ms(1) update=37ms(1) output_technique=20ms(1) output_status=15ms(1) Bitmap.blt=8ms(188) output_tec_help=7ms(1) output_mozi=4ms(15) get_tec_scombo=3ms(1) get_scombo_flag=2ms(132) set_cha_put_icon=2ms(9) Bitmap.draw_text=2ms(15) output_technique_detail=2ms(8) output_back=1ms(1) output_card=1ms(1) output_cursor=0ms(1) window_contents_clear=0ms(1) kad56_all_members=0ms(1) output_btl_icon=0ms(1) output_menu=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5258] 兩次畫面更新間的運算時間 45 ms ws=6 | update=45ms(1) pre_update=45ms(1) output_technique=26ms(1) output_status=16ms(1) output_tec_help=11ms(1) output_mozi=7ms(16) Bitmap.blt=7ms(191) output_technique_detail=6ms(9) Bitmap.draw_text=5ms(27) get_tec_scombo=3ms(1) set_cha_put_icon=3ms(9) output_back=1ms(1) get_scombo_flag=1ms(21) output_cursor=1ms(1) output_card=1ms(1) window_contents_clear=0ms(1) kad56_all_members=0ms(1) output_btl_icon=0ms(1) output_menu=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5312] 兩次畫面更新間的運算時間 36 ms ws=6 | update=36ms(1) pre_update=36ms(1) output_technique=16ms(1) output_status=15ms(1) Bitmap.blt=5ms(188) Bitmap.draw_text=5ms(8) output_technique_detail=3ms(8) output_tec_help=3ms(1) output_menu=2ms(1) get_tec_scombo=2ms(1) output_mozi=1ms(15) output_card=1ms(1) output_btl_icon=1ms(1) output_back=1ms(1) set_cha_put_icon=1ms(9) kad56_all_members=0ms(1) output_cursor=0ms(1) window_contents_clear=0ms(1) get_scombo_flag=0ms(10) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5365] 兩次畫面更新間的運算時間 45 ms ws=6 | update=45ms(1) pre_update=45ms(1) output_technique=27ms(1) output_status=15ms(1) output_tec_help=12ms(1) get_tec_scombo=9ms(1) Bitmap.blt=4ms(188) Bitmap.draw_text=3ms(10) set_cha_put_icon=3ms(9) output_mozi=2ms(15) output_card=1ms(1) output_btl_icon=1ms(1) output_back=1ms(1) kad56_all_members=0ms(1) output_technique_detail=0ms(7) output_cursor=0ms(1) window_contents_clear=0ms(1) output_menu=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=5.3ms max=45ms n33=5 n60=0 nogc=true ws=6 fr=5400
+[5417] 兩次畫面更新間的運算時間 39 ms ws=6 | pre_update=39ms(1) update=39ms(1) output_technique=17ms(1) output_status=17ms(1) Bitmap.blt=7ms(188) Bitmap.draw_text=4ms(8) output_tec_help=3ms(1) get_tec_scombo=2ms(1) output_card=1ms(1) output_menu=1ms(1) output_mozi=1ms(15) window_contents_clear=1ms(1) output_technique_detail=1ms(8) output_btl_icon=1ms(1) output_back=1ms(1) set_cha_put_icon=0ms(9) kad56_all_members=0ms(1) output_cursor=0ms(1) get_scombo_flag=0ms(10) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5470] 兩次畫面更新間的運算時間 40 ms ws=6 | pre_update=40ms(1) update=40ms(1) output_technique=19ms(1) output_status=17ms(1) output_tec_help=4ms(1) set_cha_put_icon=4ms(9) Bitmap.draw_text=3ms(8) output_mozi=3ms(16) output_technique_detail=2ms(9) Bitmap.blt=2ms(189) get_tec_scombo=2ms(1) output_card=1ms(1) get_scombo_flag=1ms(21) output_btl_icon=1ms(1) output_back=1ms(1) output_menu=1ms(1) window_contents_clear=0ms(1) output_cursor=0ms(1) kad56_all_members=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5523] 兩次畫面更新間的運算時間 42 ms ws=6 | pre_update=42ms(1) update=42ms(1) output_technique=22ms(1) output_status=16ms(1) Bitmap.blt=9ms(188) Bitmap.draw_text=7ms(8) output_tec_help=6ms(1) get_tec_scombo=4ms(1) get_scombo_flag=3ms(132) output_mozi=3ms(15) output_technique_detail=2ms(8) output_card=1ms(1) output_menu=1ms(1) output_cursor=1ms(1) output_back=1ms(1) kad56_all_members=0ms(1) set_cha_put_icon=0ms(9) output_btl_icon=0ms(1) window_contents_clear=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5576] 兩次畫面更新間的運算時間 47 ms ws=6 | update=47ms(1) pre_update=47ms(1) output_technique=27ms(1) output_status=16ms(1) Bitmap.blt=8ms(189) output_tec_help=6ms(1) get_scombo_flag=4ms(80) Bitmap.draw_text=4ms(8) get_tec_scombo=4ms(1) output_technique_detail=3ms(9) output_mozi=3ms(16) set_cha_put_icon=2ms(9) output_card=1ms(1) output_menu=1ms(1) output_btl_icon=1ms(1) output_back=0ms(1) kad56_all_members=0ms(1) window_contents_clear=0ms(1) output_cursor=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5629] 兩次畫面更新間的運算時間 47 ms ws=6 | update=47ms(1) pre_update=47ms(1) output_technique=25ms(1) output_status=18ms(1) Bitmap.blt=5ms(188) Bitmap.draw_text=4ms(8) output_tec_help=3ms(1) output_technique_detail=3ms(7) output_mozi=3ms(15) output_card=2ms(1) output_cursor=1ms(1) output_back=1ms(1) get_tec_scombo=1ms(1) get_scombo_flag=0ms(16) set_cha_put_icon=0ms(9) window_contents_clear=0ms(1) kad56_all_members=0ms(1) output_btl_icon=0ms(1) output_menu=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+[5681] 兩次畫面更新間的運算時間 37 ms ws=6 | update=37ms(1) pre_update=37ms(1) output_technique=17ms(1) output_status=17ms(1) Bitmap.blt=6ms(188) output_technique_detail=3ms(7) Bitmap.draw_text=3ms(8) output_tec_help=2ms(1) output_back=1ms(1) set_cha_put_icon=1ms(9) output_card=1ms(1) get_tec_scombo=1ms(1) output_menu=1ms(1) output_mozi=1ms(15) output_cursor=0ms(1) window_contents_clear=0ms(1) output_btl_icon=0ms(1) kad56_all_members=0ms(1) partyc=[31, 3, 5, 25, 12, 17, 4, 15, 16] scombo=3126
+#AVG 300frames avg=5.6ms max=47ms n33=6 n60=0 nogc=true ws=6 fr=5700
