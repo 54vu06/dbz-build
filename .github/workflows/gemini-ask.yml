@@ -32,11 +32,15 @@ jobs:
                       data=body,
                       headers={"Content-Type": "application/json", "x-goog-api-key": os.environ["GEMINI_API_KEY"]})
                   try:
-                      r = json.load(urllib.request.urlopen(req, timeout=600))
+                      r = json.load(urllib.request.urlopen(req, timeout=420))
                       out = "[model: %s]\n" % model + "".join(p.get("text", "") for p in r["candidates"][0]["content"]["parts"])
                       break
                   except urllib.error.HTTPError as e:
-                      out = "HTTP %d (%s)\n%s" % (e.code, model, e.read().decode()[:1500])
+                      try:
+                          detail = e.read().decode()[:1500]
+                      except Exception:
+                          detail = "(no body)"
+                      out = "HTTP %d (%s)\n%s" % (e.code, model, detail)
                       if e.code not in (429, 500, 503):
                           break
                       time.sleep(30)
