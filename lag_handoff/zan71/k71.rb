@@ -14,7 +14,7 @@ module KAD_ENH
   ZAN71_ROLES = [6, 24]        # 749 演出中的兩個角色：克林(6)、龜仙人(24)
 
   # 744 回到原版（只有「超級氣功爆彈＋殘像拳」一列）：拿掉第七十次加的「琪琪殘像拳＋殘像拳」列，改由新組合技取代
-  ZAN70_ROWS.reject! { |r| r[0] == 744 }
+  ZAN70_ROWS.reject! { |r| r[0] == 744 or r[0] == 749 }   # 749 的「克林＋琪琪」列也移除：琪琪殘像拳只出現新組合技 911
 
   NEW57_COMBOS[ZAN71_NO] = ["雙重殘像拳(琪琪＆龜仙人)", [ZAN70_CHICHI, ZAN70_KAME], [ZAN70_SKILL, ZAN70_SRC], [], nil]
   COMBO_TW[ZAN71_NO] = NEW57_COMBOS[ZAN71_NO][0]
