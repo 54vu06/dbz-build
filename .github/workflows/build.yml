@@ -1,6 +1,10 @@
 name: build-launcher
 on:
   workflow_dispatch:
+    inputs:
+      ref:
+        description: 上游標籤
+        default: v1.0.1-windows
 jobs:
   build:
     runs-on: windows-latest
@@ -11,9 +15,9 @@ jobs:
         with:
           path: overlay
 
-      - name: 取得上游原始碼 rc2
+      - name: 取得上游原始碼
         shell: pwsh
-        run: git -c core.autocrlf=false clone --depth 1 --branch rc2 https://github.com/lming888/DBZ-SSD-zhTW.git src
+        run: git -c core.autocrlf=false clone --depth 1 --branch ${{ inputs.ref }} https://github.com/lming888/DBZ-SSD-zhTW.git src
 
       - name: 套用補丁
         shell: pwsh
