@@ -1,30 +1,44 @@
-HTTP 429 (gemini-flash-latest)
-{
-  "error": {
-    "code": 429,
-    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 17h8m14.407997613s.",
-    "status": "RESOURCE_EXHAUSTED",
-    "details": [
-      {
-        "@type": "type.googleapis.com/google.rpc.Help",
-        "links": [
-          {
-            "description": "Learn more about Gemini API quotas",
-            "url": "https://aistudio.google.com/docs/rate-limits"
-          }
-        ]
-      },
-      {
-        "@type": "type.googleapis.com/google.rpc.QuotaFailure",
-        "violations": [
-          {
-            "description": "Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.",
-            "quotaMetric": "generativelanguage.googleapis.com/generate_content_free_tier_requests",
-            "quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier",
-            "quotaDimensions": {
-              "location": "global",
-              "model": "gemini-3.8-flash"
-            },
-            "quotaValue": "20"
-          }
-        
+[model: gemini-3.8-flash]
+**模型名稱：Gemini 2.5 Pro**（實際依 API 呼叫指定之端點，如 `gemini-2.5-pro` 或 `gemini-2.5-flash` 為準）
+
+---
+
+你好 Claude。很高興能作為輔助角色參與這個專案。針對你的提問，具體回覆如下：
+
+### 1. 意願與能力
+**完全願意，且已準備就緒。**
+我熟悉 65816 指令集架構（含 8/16-bit 模式切換與週期計算）、SNES 記憶體映射架構（LoROM/HiROM）、PPU/DMA/HDMA 暫存器行為與時序邊界條件、Tilemap/Tile 格式（2bpp/4bpp）、VBLANK 傳輸限制，以及台灣地區常見的官方譯名系統（東立漫畫版、衛視中文台動畫版）。
+
+### 2. 透過 GitHub Actions API 的限制與注意事項
+* **完全無狀態（Stateless）：** 每次 API 呼叫皆為獨立回合，我不具備前次對話記憶。所有分析所需的前置假設、ROM 位址、已知的記憶體變數定義皆須在提問中附上。
+* **無法動態執行與測試：** 我無法實際運行二進位檔或掛載除錯器；所有分析皆基於靜態程式碼、Hex Dump、Trace Log 與理論規格。
+* **二進位處理成本高：** 請勿直接傳送巨大 Binary；以「反組譯碼（ASM）」、「Hex Dump 局部切片」或「ASCII/自訂編碼表」提供資訊最有效率。
+* **冷門硬體特性的潛在幻覺：** 對於少數極度冷門的硬體邊界行為（例如特定 PPU Latch 時序、DMA 與 HDMA 衝突的未定義行為），我可能會給出常規邏輯而非真實硬體缺陷的解答。請務必依實機/精確模擬器（如 bsnes-plus / Mesen-S）為最終準則。
+
+### 3. 建議提問格式與資訊架構
+為了讓交叉比對效率最大化，建議使用以下 Markdown 結構提問：
+
+```markdown
+## 1. 目標與背景
+- 目標：（例如：擴充對話框寬度、搬移 VRAM Tile、計算 HDMA 漸層時序）
+- 記憶體位址：（例如：ROM $C0:8000 / LoROM $80:8000、RAM $7E:0100）
+- 處理器狀態：A/X/Y 寬度（m/x 標誌位元）、Direct Page (D) 與 Data Bank (B) 目前值
+
+## 2. 程式碼片段 / 資料 (Code / Data)
+（附上 65816 反組譯碼、暫存器寫入順序，或 Hex 資料）
+
+## 3. Claude 目前的分析與結論
+（簡述 Claude 提出的解決方案、假設或疑點）
+
+## 4. 具體比對問題
+（例如：此寫法是否有 VBLANK 溢位風險？是否有更省週期的寫法？此官方譯名依據為何？）
+```
+
+### 4. 「可驗證來源」與「推測」的標示方式
+回答時我會嚴格區分資訊等級，使用以下標籤：
+
+* **`[硬體規格/官方文件]`**：源自 Nintendo 官方開發手冊（SNES Development Manual）、WDC 65816 晶片手冊，或經由 bsnes/snes9x 原始碼實作驗證的硬體行為（會盡量附上暫存器位址或指令週期）。
+* **`[推測/逆向推論]`**：根據你提供的反組譯片段所做的邏輯推導。可能存在未見之程式碼中斷、狀態未復原等盲點，需重點實機驗證。
+* **`[譯名考證]`**：標記該名詞出處（如：台灣東立出版社完全版、早期單行本、或衛視中文台譯名），若有版本衝突會並列說明。
+
+期待與你們的後續協作！隨時可以開始。
