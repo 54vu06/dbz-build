@@ -1,0 +1,46 @@
+name: build-engine
+# 只建遊戲本體 ssd-recompiled.exe（測試用，不含 ROM）
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 上游 lming888/DBZ-SSD-zhTW 的 tag 或分支
+        default: v1.0.1-windows
+      patch:
+        description: 是否套用 patch/apply.py（yes/no）
+        default: "no"
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: overlay
+      - name: 取得上游原始碼
+        shell: pwsh
+        run: git -c core.autocrlf=false clone --depth 1 --branch ${{ inputs.ref }} https://github.com/lming888/DBZ-SSD-zhTW.git src
+      - name: 套用補丁
+        if: ${{ inputs.patch == 'yes' }}
+        shell: pwsh
+        run: python overlay/patch/apply.py src
+      - name: 安裝 Rust
+        shell: pwsh
+        working-directory: src
+        run: |
+          rustup show
+          rustc --version
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: 建遊戲本體
+        shell: pwsh
+        working-directory: src
+        run: |
+          if (Test-Path tools/no-local-paths.ps1) { . tools/no-local-paths.ps1 }
+          cargo build --release -p ssd-app
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item target/release/ssd-recompiled.exe out/
+          Copy-Item re/symbols.toml out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ssd-engine
+          path: src/out/
