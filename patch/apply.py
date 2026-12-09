@@ -48,9 +48,10 @@ for k, v in (("13", "弗力札"), ("14", "基紐")):
         sys.exit(f"[patch 失敗] tsv 找不到 string:{k}")
     s = s.replace(old, f"string:{k}\t{v}\tnames_strings:{k} override")
 old = "object:24\t海龜\tnames_objects:24 override"
-if s.count(old) != 1:
+if s.count(old) == 1:                     # rc2；v1.0.1 起上游已改為青蛙
+    s = s.replace(old, "object:24\t青蛙\tnames_objects:24 override")
+elif "object:24\t青蛙" not in s:
     sys.exit("[patch 失敗] tsv 找不到 object:24")
-s = s.replace(old, "object:24\t青蛙\tnames_objects:24 override")
 # 全遊戲「飛里沙」統一為「弗力札」（字數相同，不影響版面）
 s = s.replace("飛里沙", "弗力札")
 # 全遊戲「樂平」統一為「飲茶」（同為兩字，不影響版面）
@@ -84,16 +85,17 @@ edit("crates/ssd-catalogue/src/art.rs", [
 
 edit("crates/ssd-menus/src/screens.rs", [
 ("""fn party(list: &mut DrawList, view: &MenuView) {
-    for (member, &x) in view.party.iter().take(2).zip(CORNERS.iter()) {""",
+    let (width, _) = list.canvas_size();""",
 """fn party(list: &mut DrawList, view: &MenuView) {
+    let (width, _) = list.canvas_size();
     if view.party.len() > 2 {
-        party_compact(list, view);
+        party_compact(list, view, width);
         return;
-    }
-    for (member, &x) in view.party.iter().take(2).zip(CORNERS.iter()) {"""),
-("""/// Where the corner pictures of the field menu sit:""",
+    }"""),
+("""/// One row of a member's gauges: where it starts, how wide the column is, its label and its fill.
+struct GaugeRow {""",
 """/// More than two members: small corner pictures, up to six down each side, the gauges beside each picture.
-fn party_compact(list: &mut DrawList, view: &MenuView) {
+fn party_compact(list: &mut DrawList, view: &MenuView, width: f32) {
     const SIDE: f32 = 56.0;
     const ROW: f32 = 64.0;
     const GAUGE: f32 = 104.0;
@@ -102,7 +104,7 @@ fn party_compact(list: &mut DrawList, view: &MenuView) {
         let right = index % 2 == 1;
         let row = f32::from(u8::try_from(index / 2).unwrap_or(5));
         let y = CORNER_TOP + row * ROW;
-        let x = if right { WIDTH - CORNER_INSET - SIDE - GAP - GAUGE } else { CORNER_INSET };
+        let x = if right { width - CORNER_INSET - SIDE - GAP - GAUGE } else { CORNER_INSET };
         let frame = Rect::new(x, y, SIDE, SIDE);
         list.push(Op::Portrait { rect: frame, picture: member.face.map(Picture::Face) });
         let gx = x + SIDE + GAP;
@@ -119,7 +121,31 @@ fn party_compact(list: &mut DrawList, view: &MenuView) {
     }
 }
 
-/// Where the corner pictures of the field menu sit:"""),
+/// One row of a member's gauges: where it starts, how wide the column is, its label and its fill.
+struct GaugeRow {"""),
+])
+
+# ---- 第七輪（Z59 移植）：魔改版把新單位的指令清單放在 02:FFC4 等原清單區之外；catalogue 改為照讀，不視為錯誤 ----
+edit("crates/ssd-catalogue/src/enemies.rs", [
+("""        if start < d::UNIT_COMMAND_LISTS || start >= lists_end {
+            return Err(malformed(format!(
+                "unit {id}: its command list at ${start:06X} is outside the lists"
+            )));
+        }
+        // A list ends where the next one in the ROM begins (the pointers ascend with the ids,
+        // but ask all of them, not only the next id's).
+        let end =
+            command_pointers.iter().copied().filter(|&p| p > start).min().unwrap_or(lists_end);""",
+"""        let outside = start < d::UNIT_COMMAND_LISTS || start >= lists_end;
+        // A list ends where the next one in the ROM begins (the pointers ascend with the ids,
+        // but ask all of them, not only the next id's). A list the mod moved outside the original
+        // area is read up to the next list there, at most 64 bytes, never across its bank.
+        let end = if outside {
+            let bank_end = (start | 0xFFFF) + 1;
+            command_pointers.iter().copied().filter(|&p| p > start).min().unwrap_or(bank_end).min(start + 64).min(bank_end)
+        } else {
+            command_pointers.iter().copied().filter(|&p| p > start).min().unwrap_or(lists_end)
+        };"""),
 ])
 
 # （第三輪「native_palette」已移除：改用 ROM 自己的 09:D300 / 09:E300 調色盤，見上方 art.rs 修改）
