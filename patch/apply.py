@@ -491,6 +491,35 @@ fn layer_touched(
 /// `BgPix::colour` of a pixel whose layer draws nothing there (the art's own colour stands)."""),
 ])
 
+# ---- 第十一輪（T60）：一格只有最上面幾條線是強制黑屏時，HD 畫面照第一條顯示線畫（不畫黑線）----
+# 魔改的 VRAM 佇列預算不足時借顯示期 4 線並關畫面上傳（22:B012）；Rush（jgenesis）時序下會延到第 1～2 條線，
+# 戰鬥待機每 8 格游標閃爍時頂端閃黑線（snes9x 只借到不顯示的第 0 線，看不到）。ROM 端改成分格延後會讓背景
+# 與選單分幾格才畫完，不採用；改在幀記錄完成時，把開頭 ≤4 條線的強制黑屏改用第一條顯示線的暫存器。
+# 只影響 HD 畫面的來源（幀記錄），Classic 畫面照 PPU 原樣。
+edit("third_party/jgenesis/backend/snes-core/src/ppu/linelog.rs", [
+("""        log.v_hi_res = v_hi_res;
+        log.complete = true;
+        self.recording = false;
+    }""",
+"""        log.v_hi_res = v_hi_res;
+        // A frame whose display is turned on a few lines late (a VRAM upload of the game finished with the screen
+        // off past the end of vblank): those lines take the registers of the first line shown, so the HD picture
+        // has no black line at its top edge.
+        if log.entries.first().is_some_and(|entry| entry.regs.forced_blanking) {
+            if let Some(shown) = log.entries.iter().position(|entry| !entry.regs.forced_blanking) {
+                let first = log.entries[shown];
+                if first.scanline <= 5 && first.from_pixel == 0 {
+                    for entry in &mut log.entries[..shown] {
+                        entry.regs = first.regs;
+                    }
+                }
+            }
+        }
+        log.complete = true;
+        self.recording = false;
+    }"""),
+])
+
 # ---- 第七輪（T60）：譯名改用 RetroArch 核心 c12z、補魔改新增台詞（見 t60_text.py）----
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import t60_text
