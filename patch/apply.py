@@ -356,17 +356,22 @@ pub(crate) fn containing_either(
     while start < groups.len() {
         let par = (groups[start].0, groups[start].1);
         let end = start + groups[start..].iter().take_while(|g| (g.0, g.1) == par).count();
+        // (the art as it faces first, exactly as `containing`; mirrored only when none of the run holds the pose)
         let mut best: Option<(u32, u32, i32, i32, bool)> = None;
-        for &(.., group) in &groups[start..end] {
-            for &at in group.objects.iter().filter(|at| usable(at)) {
-                let object = &index.objects()[at as usize];
-                let (w, h) = (usize::from(object.width), usize::from(object.height));
-                let size = object.opaque();
-                if size < opaque || w < pose.w || h < pose.h || best.is_some_and(|b| size >= b.0) {
-                    continue;
-                }
-                'places: for mirrored in [false, true] {
-                    for dy in 0..=h - pose.h {
+        for mirrored in [false, true] {
+            if best.is_some() {
+                break;
+            }
+            for &(.., group) in &groups[start..end] {
+                for &at in group.objects.iter().filter(|at| usable(at)) {
+                    let object = &index.objects()[at as usize];
+                    let (w, h) = (usize::from(object.width), usize::from(object.height));
+                    let size = object.opaque();
+                    if size < opaque || w < pose.w || h < pose.h || best.is_some_and(|b| size >= b.0)
+                    {
+                        continue;
+                    }
+                    'places: for dy in 0..=h - pose.h {
                         for dx in 0..=w - pose.w {
                             if points.iter().all(|&(x, y)| {
                                 let ox = if mirrored { w - 1 - (x + dx) } else { x + dx };
