@@ -197,6 +197,122 @@ edit("crates/ssd-game/src/menu/driver.rs", [
  "                *mark = false && self.cheat_sidecar.marked(slot, checksum);"),
 ])
 
+# ---- 第八輪（T60）：HD 能力頁必殺技照 T60 在 7E:F900 重組的清單（02:FA00 閘門、02:FA24 重組、bank 11 規則）----
+# 基紐（idx 0E）追加 2F 極限爆發、2E 身體交換；悟空（39/3A/3B/3C）、達爾（50）等追加 36 超賽變身；
+# 悟空 3B（及超賽中的 3C）依 7F:9ACA／7E:0A36 改用 39（02:FFC4）或 3A（02:BC56）的清單（22:D880）。只影響顯示。
+edit("crates/ssd-menus/src/view.rs", [
+("    pub techniques: Vec<Vec<u8>>,\n",
+ "    pub techniques: Vec<Vec<u8>>,\n"
+ "    /// T60: one entry per unit id, its whole command list (the slot count, then the command ids).\n"
+ "    pub lists: Vec<Vec<u8>>,\n"),
+])
+edit("crates/ssd-catalogue/src/menus.rs", [
+("    StatusLabels { commands, techniques, levels, level_cap: None }",
+ "    let lists = catalogue.enemies.iter().map(|unit| unit.commands.clone()).collect();\n"
+ "    StatusLabels { commands, techniques, lists, levels, level_cap: None }"),
+("                techniques: vec![vec![1, 2]],\n",
+ "                techniques: vec![vec![1, 2]],\n                lists: Vec::new(),\n"),
+])
+edit("crates/ssd-game/src/menu/status.rs", [
+("            status: StatusLabels { commands, techniques, levels, level_cap: None },",
+ "            status: StatusLabels { commands, techniques, lists: Vec::new(), levels, level_cap: None },"),
+("""        let techniques = tables
+            .techniques
+            .get(usize::from(unit))
+            .map(|ids| {""",
+"""        let t60 = self.t60_list(unit, record);
+        let techniques = t60
+            .as_deref()
+            .map(t60_techniques)
+            .or_else(|| tables.techniques.get(usize::from(unit)).cloned())
+            .as_ref()
+            .map(|ids| {"""),
+("""    /// The members Status lists.""",
+"""    /// T60: the command list the game builds at 7E:F900 for the member whose record is at `record` (unit `unit`), when it
+    /// builds one (the gate at 02:FA00: Ginyu's record, or a unit of the set 11:B300 tests); `None` for the others, whose
+    /// list is the unit's own.
+    fn t60_list(&self, unit: u8, record: u32) -> Option<Vec<u8>> {
+        let lists = &self.labels.status.lists;
+        if lists.is_empty() {
+            return None;
+        }
+        let at = |address: u32| self.byte(address).unwrap_or(0);
+        let ssj = at(0x7E_FAE6) == 0xA5;
+        let in_set = |u: u8| match u {
+            0x3C => ssj,
+            0x00 | 0x0C | 0x0F | 0x11 | 0x39 | 0x3A | 0x3B | 0x50 => true,
+            _ => false,
+        };
+        let index = self.byte(record + RECORD_CHARACTER)?;
+        // 7E:F821 is compared with the low byte of the record's offset (11:95CB, eight bits).
+        let offset = (record.checked_sub(0x7E_0B00)? & 0xFF) as u8;
+        // 22:B8F0: a list of one slot, on Ginyu's record, is Ginyu's.
+        let own = |u: u8| -> Option<Vec<u8>> {
+            let list = lists.get(usize::from(u))?.clone();
+            if list.first() == Some(&1) && index == 0x0E && u != 0x31 {
+                return lists.get(0x31).cloned();
+            }
+            Some(list)
+        };
+        if index != 0x0E && !in_set(unit) {
+            return None;
+        }
+        // 11:8400: Ginyu's body taken (7E:F820 = A5 in battle, $15F1 = 2): the unit of 7E:F8E8.
+        let mut unit = unit;
+        if (unit == 0x31 || unit >= 0x60) && at(0x7E_F820) == 0xA5 && at(0x7E_15F1) == 2 {
+            let other = at(0x7E_F8E8);
+            if other != 0 && other != 0x31 {
+                unit = other;
+            }
+        }
+        // 22:D880: Goku's forms read Goku's lists.
+        let source = if unit == 0x3B || (unit == 0x3C && ssj) {
+            let gold = at(0x7F_9ACA) != 0xA5 && at(0x7E_0A36) & 0x80 != 0;
+            if gold { 0x3A } else { 0x39 }
+        } else {
+            unit
+        };
+        let list = own(source)?;
+        let count = *list.first()?;
+        // 11:9593: Ginyu's two extra slots, or the others' one.
+        let ginyu = at(0x7E_FAED) == 0
+            && !in_set(unit)
+            && (unit == 0x31 || (at(0x7E_F820) == 0xA5 && at(0x7E_F821) == offset));
+        let total = if ginyu {
+            if count < 3 { count } else { count + 2 }
+        } else if count < 5 {
+            count
+        } else {
+            count + 1
+        };
+        let mut out = vec![total];
+        for slot in 1..=total {
+            let at_slot = if slot == total { 0 } else { slot };
+            let id = if at_slot == 0 {
+                if in_set(unit) { 0x36 } else { 0x2E }
+            } else if ginyu && at_slot + 1 == total {
+                if in_set(unit) { 0x36 } else { 0x2F }
+            } else if count >= at_slot {
+                list.get(usize::from(at_slot)).copied().unwrap_or(0xFF)
+            } else {
+                0xFF
+            };
+            out.push(id);
+        }
+        Some(out)
+    }
+
+    /// The members Status lists."""),
+("""/// The steps of Back from the HD Status screen""",
+"""/// The command ids of a whole list the Status page draws: after the plain attack, without the blank lines.
+fn t60_techniques(list: &[u8]) -> Vec<u8> {
+    let Some((&count, rest)) = list.split_first() else { return Vec::new() };
+    rest.iter().take(usize::from(count)).skip(1).copied().filter(|&id| id != 0xFF).collect()
+}
+
+/// The steps of Back from the HD Status screen"""),
+])
+
 # ---- 第七輪（T60）：譯名改用 RetroArch 核心 c12z、補魔改新增台詞（見 t60_text.py）----
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import t60_text

@@ -19,11 +19,11 @@ NAME = {
     'object:33': '一星珠', 'object:34': '二星珠', 'object:35': '三星珠', 'object:36': '四星珠',
     'object:37': '五星珠', 'object:38': '六星珠', 'object:39': '七星珠',
     'attack:6': '魔光炮', 'attack:7': '魔光炮', 'attack:8': '魔光炮', 'attack:58': '魔光炮',
-    'attack:9': '魔貫光殺炮', 'attack:11': '超賽變身', 'attack:20': '氣功炮', 'attack:29': '伽力克炮',
+    'attack:9': '魔貫光殺炮', 'attack:11': '力量提升', 'attack:20': '氣功炮', 'attack:29': '伽力克炮',
     'attack:30': '人造月亮', 'attack:31': '閃光彈', 'attack:32': '能量炮', 'attack:35': '念力',
     'attack:38': '抹消炮', 'attack:39': '奇跡攻擊', 'attack:40': '馬赫攻擊', 'attack:42': '分離十字斬',
     'attack:43': '粉碎球', 'attack:46': '身體交換', 'attack:47': '極限爆發', 'attack:48': '弗力札切割',
-    'attack:52': '界王拳·龜派氣功', 'attack:53': '元氣彈', 'attack:54': '元氣彈',
+    'attack:52': '界王拳·龜派氣功', 'attack:53': '元氣彈', 'attack:54': '超賽變身',
     'attack:63': '戰鬥修行', 'attack:64': '戰鬥修行', 'attack:65': '速度·力量修行',
     'attack:66': '攻擊·防禦修行', 'attack:67': '氣力修行',
 }
