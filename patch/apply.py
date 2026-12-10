@@ -527,4 +527,15 @@ for rel, fn in (("translations/zh-tw/zh-tw.tsv", t60_text.zh), ("translations/zh
     q = root / rel
     q.write_text(fn(q.read_text(encoding="utf-8")), encoding="utf-8", newline="")
 
+
+# ---- 第十二輪（T60）：作弊區由 7F:FF00 搬到 7F:F200 ----
+# T60 把 7F:FE00-FF9F 當工作記憶體（RetroArch 核心實測：修行戰開打即寫入 FF00-FF1F），作弊區的標記被蓋掉，
+# Rush 便視作弊為全關（Z 卡、卡片用不完、傷害、防禦、經驗、金錢、遇敵全部失效）。7F:F200-F2FF 在原版與
+# T63 的程式碼中都沒有長位址引用，實跑（標題、地圖、修行場、整場修行戰）也從未寫入。
+edit("crates/ssd-game/src/cheats.rs", [
+("pub const BLOCK: u32 = 0x7F_FF00;", "pub const BLOCK: u32 = 0x7F_F200;"),
+('assert_eq!(BLOCK + BLOCK_LEN as u32 - 1, 0x7F_FF1F, "the block ends at $7F:FF1F");',
+ 'assert_eq!(BLOCK + BLOCK_LEN as u32 - 1, 0x7F_F21F, "the block ends at $7F:F21F");'),
+])
+
 print("patch OK")
