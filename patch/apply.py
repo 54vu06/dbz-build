@@ -418,6 +418,78 @@ edit("crates/ssd-hd/src/art.rs", [
  "            sources[n] = if shaped { ArtSource::Shaped } else { ArtSource::Held };"),
 ])
 
+# ---- 第十輪（T60）：顯示中載入 VRAM 的幀，只要沒動到該背景圖層自己的圖磚表與圖磚，HD 背景照畫 ----
+# 戰鬥待機（Pick/Auto）時上方頭像眨眼，每 24 幀在顯示中上傳頭像圖磚；原本 Classes::find 只要該幀有任何 VRAM 寫入
+# 就整幀不畫 HD 背景 → 戰場背景每 24 幀退回原始低解析 2 幀（閃屏）。改成逐圖層檢查：寫入落在該圖層的圖磚表或它
+# 用到的圖磚才略過該圖層。圖層鍵值仍用幀開始時的 VRAM（寫入沒碰到它，內容不變）。
+edit("crates/ssd-hd/src/bgart.rs", [
+("""        let mut slots = Vec::new();
+        // A frame that loads VRAM while it is displayed is not a picture of one layer
+        if !log.vram_writes.is_empty() {
+            return slots;
+        }
+        for (class, keys, _) in &self.by_class {""",
+"""        let mut slots = Vec::new();
+        for (class, keys, _) in &self.by_class {"""),
+("""            let regs = &shown.regs;
+            let large = regs.bg_large_tiles[bg];
+            let planes = if class.mode == 0 || bg >= 2 { 2 } else { 4 };
+            let key = layer_key(""",
+"""            let regs = &shown.regs;
+            let large = regs.bg_large_tiles[bg];
+            let planes = if class.mode == 0 || bg >= 2 { 2 } else { 4 };
+            // A frame that loads this layer's map or tiles while it is displayed is not a picture of it
+            // (writes elsewhere, a portrait's tiles, leave the layer as the frame began)
+            if !log.vram_writes.is_empty()
+                && layer_touched(&log.vram, &log.vram_writes, class, large, planes)
+            {
+                continue;
+            }
+            let key = layer_key("""),
+("""/// `BgPix::colour` of a pixel whose layer draws nothing there (the art's own colour stands).""",
+"""/// Whether one of `writes` lands in the tile map of the layer of `class` or in the character data of a
+/// tile its keyed rows use (in `vram` as the frame began), the words [`layer_key`] reads.
+fn layer_touched(
+    vram: &[u16],
+    writes: &[ssd_oracle::VramWrite],
+    class: &Class,
+    large: bool,
+    planes: usize,
+) -> bool {
+    let screens = match class.size {
+        0 => 1,
+        1 | 2 => 2,
+        _ => 4,
+    };
+    let map = usize::from(class.map_base);
+    let map_end = map + screens * 1024;
+    let (width, _) = layer_size(class.size, large);
+    let columns = width / if large { 16 } else { 8 };
+    let words = planes * 4;
+    let mut chars: Vec<(usize, usize)> = Vec::new();
+    let mut used = std::collections::BTreeSet::new();
+    for ty in usize::from(class.rows[0])..usize::from(class.rows[1]) {
+        for tx in 0..columns {
+            used.insert(map_word(vram, class.map_base, class.size, tx, ty) & 0x3FF);
+        }
+    }
+    for tile in used {
+        let pieces: &[usize] = if large { &[0, 1, 16, 17] } else { &[0] };
+        for piece in pieces {
+            let at = (usize::from(class.char_base) + (usize::from(tile) + piece) * words) & 0x7FFF;
+            chars.push((at, at + words));
+        }
+    }
+    writes.iter().any(|write| {
+        let a = usize::from(write.address) & 0x7FFF;
+        (map..map_end).contains(&(a)) || (map_end > 0x8000 && a < map_end - 0x8000)
+            || chars.iter().any(|&(s, e)| a >= s && a < e)
+    })
+}
+
+/// `BgPix::colour` of a pixel whose layer draws nothing there (the art's own colour stands)."""),
+])
+
 # ---- 第七輪（T60）：譯名改用 RetroArch 核心 c12z、補魔改新增台詞（見 t60_text.py）----
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import t60_text
