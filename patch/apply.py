@@ -14,6 +14,26 @@ edit("crates/ssd-catalogue/src/characters.rs", [
 ("/// The table of level caps (bank 3)",
  "/// Party extension: character ids 12, 13, 14 as `(unit id, level cap)` (12 = 0x54, 13 = 0x38 Frieza, 14 = 0x31 Ginyu).\n"
  "const EXTRA_CHARACTERS: [(u8, u8); 3] = [(0x54, 48), (0x38, 48), (0x31, 48)];\n\n"
+ "/// T60: the level tables of Frieza (13) and Ginyu (14) live in bank 23 ($23:8400, $23:8700; 48 rows of 11 bytes, the\n"
+ "/// original's row layout). Not there, or not shaped like one (first EXP not 0, EXP going down): the empty table as before.\n"
+ "fn extra_levels(rom: RomView<'_>, extra: usize) -> Vec<LevelRow> {\n"
+ "    let at: u32 = match extra {\n"
+ "        1 => 0x23_8400,\n"
+ "        2 => 0x23_8700,\n"
+ "        _ => return Vec::new(),\n"
+ "    };\n"
+ "    let Ok(bytes) = rom.slice(at, 48 * LEVEL_ROW) else { return Vec::new() };\n"
+ "    let rows: Vec<LevelRow> = bytes\n"
+ "        .as_chunks::<LEVEL_ROW>()\n"
+ "        .0\n"
+ "        .iter()\n"
+ "        .zip(1_u8..)\n"
+ "        .map(|(row, level)| LevelRow::parse(level, row))\n"
+ "        .collect();\n"
+ "    let sane = rows.first().is_some_and(|row| row.exp_start == 0)\n"
+ "        && rows.windows(2).all(|pair| pair[0].exp_start <= pair[1].exp_start);\n"
+ "    if sane { rows } else { Vec::new() }\n"
+ "}\n\n"
  "/// The table of level caps (bank 3)"),
 ("    Ok(characters)\n}\n\n#[cfg(test)]",
  """    for (extra, &(unit_id, level_cap)) in EXTRA_CHARACTERS.iter().enumerate() {
@@ -23,7 +43,7 @@ edit("crates/ssd-catalogue/src/characters.rs", [
             id: id8,
             name: table_name(rom, d::STRING_POINTERS, id)?,
             unit_id,
-            levels: Vec::new(),
+            levels: extra_levels(rom, extra),
             fixed_stats_unit: Some(unit_id),
             level_cap,
         });
