@@ -508,7 +508,7 @@ edit("third_party/jgenesis/backend/snes-core/src/ppu/linelog.rs", [
         if log.entries.first().is_some_and(|entry| entry.regs.forced_blanking) {
             if let Some(shown) = log.entries.iter().position(|entry| !entry.regs.forced_blanking) {
                 let first = log.entries[shown];
-                if first.scanline <= 5 && first.from_pixel == 0 {
+                if first.scanline <= 5 {
                     for entry in &mut log.entries[..shown] {
                         entry.regs = first.regs;
                     }
