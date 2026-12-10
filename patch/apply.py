@@ -316,6 +316,108 @@ fn t60_techniques(list: &[u8]) -> Vec<u8> {
 /// The steps of Back from the HD Status screen"""),
 ])
 
+# ---- 第九輪（T60）：條紋淡入的片段也可由「鏡像」的完整姿勢美術承接 ----
+# 原版弗力札只當敵人（美術朝左）；T60 讓他當隊友（朝右）。一般姿勢已會鏡像比對，但條紋淡入（速度線現身）的
+# 片段由 partial::containing 找「包住它的完整姿勢」時不試鏡像 → 找到別的角色（黃色球根人等）的美術，前腳出現色塊。
+# 新增 containing_either：先照原樣、再試鏡像（同一調色盤群組內取最小的輪廓），holding() 依此回傳鏡像旗標，
+# 放置時對美術加上 MIRROR（與 Exact 鏡像相同的繪製路徑）。原 containing 保留不動（測試照舊）。
+edit("crates/ssd-hd/src/art/partial.rs", [
+("""/// Whether art made for `palette` that holds `pose` (see [`containing`]) can draw it in the colours""",
+"""/// [`containing`], also trying each object mirrored left to right (the fourth answer: the object holds the pose
+/// mirrored, its art is to be drawn mirrored). A fighter whose art the pack has only facing the other way (Frieza as a
+/// party member, T60) fades in in stripes that only the mirrored art holds.
+pub(crate) fn containing_either(
+    index: &ArtIndex,
+    row: &[[u8; 3]; 16],
+    pose: &Pose,
+) -> Option<(u32, i32, i32, bool)> {
+    let usable = |at: &u32| index.objects()[*at as usize].field() == pose.field;
+    let points: Vec<(usize, usize)> = (0..pose.h)
+        .flat_map(|y| (0..pose.w).map(move |x| (x, y)))
+        .filter(|&(x, y)| pose.arr[y * pose.w + x] != 0)
+        .collect();
+    let opaque = points.len() as u32;
+    let mut used = 0_u16;
+    for &(x, y) in &points {
+        used |= 1 << (pose.arr[y * pose.w + x] & 15);
+    }
+    let mut groups: Vec<(bool, std::cmp::Reverse<u32>, u32, &PaletteGroup)> = index
+        .palette_groups()
+        .iter()
+        .filter(|group| group.palette.mask != 0 && group.objects.iter().any(usable))
+        .map(|group| {
+            let distance = group.palette.distance(row);
+            let matching = matching(&group.palette, row, used);
+            (distance > MAX_PALETTE_DISTANCE, std::cmp::Reverse(matching), distance, group)
+        })
+        .collect();
+    groups.sort_by_key(|&(far, matching, distance, _)| (far, matching, distance));
+    let mut start = 0;
+    while start < groups.len() {
+        let par = (groups[start].0, groups[start].1);
+        let end = start + groups[start..].iter().take_while(|g| (g.0, g.1) == par).count();
+        let mut best: Option<(u32, u32, i32, i32, bool)> = None;
+        for &(.., group) in &groups[start..end] {
+            for &at in group.objects.iter().filter(|at| usable(at)) {
+                let object = &index.objects()[at as usize];
+                let (w, h) = (usize::from(object.width), usize::from(object.height));
+                let size = object.opaque();
+                if size < opaque || w < pose.w || h < pose.h || best.is_some_and(|b| size >= b.0) {
+                    continue;
+                }
+                'places: for mirrored in [false, true] {
+                    for dy in 0..=h - pose.h {
+                        for dx in 0..=w - pose.w {
+                            if points.iter().all(|&(x, y)| {
+                                let ox = if mirrored { w - 1 - (x + dx) } else { x + dx };
+                                object.opaque_at(ox, y + dy)
+                            }) {
+                                best = Some((size, at, dx as i32, dy as i32, mirrored));
+                                break 'places;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if let Some((_, at, dx, dy, mirrored)) = best {
+            return Some((at, dx, dy, mirrored));
+        }
+        start = end;
+    }
+    None
+}
+
+/// Whether art made for `palette` that holds `pose` (see [`containing`]) can draw it in the colours"""),
+])
+edit("crates/ssd-hd/src/art.rs", [
+("    partials: FxHashMap<u64, Option<(u32, i32, i32)>>,",
+ "    partials: FxHashMap<u64, Option<(u32, i32, i32, bool)>>,"),
+("    fn holding(&mut self, pose: &Pose, row: &[[u8; 3]; 16]) -> Option<(Pose, u32)> {",
+ "    fn holding(&mut self, pose: &Pose, row: &[[u8; 3]; 16]) -> Option<(Pose, u32, bool)> {"),
+("                let found = partial::containing(&self.pack.art, row, pose);",
+ "                let found = partial::containing_either(&self.pack.art, row, pose);"),
+("        let (at, dx, dy) = found?;\n        let object = &self.pack.art.objects()[at as usize];",
+ "        let (at, dx, dy, mirrored) = found?;\n        let object = &self.pack.art.objects()[at as usize];"),
+("        let arr = (0..h * w).map(|n| u8::from(object.opaque_at(n % w, n / w))).collect();\n"
+ "        Some((Pose { arr, w, h, org: (pose.org.0 - dx, pose.org.1 - dy), ..pose.clone() }, at))",
+ "        let arr = (0..h * w)\n"
+ "            .map(|n| u8::from(object.opaque_at(if mirrored { w - 1 - n % w } else { n % w }, n / w)))\n"
+ "            .collect();\n"
+ "        Some((Pose { arr, w, h, org: (pose.org.0 - dx, pose.org.1 - dy), ..pose.clone() }, at, mirrored))"),
+("            let (found_pose, at, shaped) = match self.shaped(pose) {\n"
+ "                Some(at) => (pose.clone(), at, true),",
+ "            let (found_pose, at, shaped, held_mirror) = match self.shaped(pose) {\n"
+ "                Some(at) => (pose.clone(), at, true, false),"),
+("                        Some((held, at)) => (held, at, false),",
+ "                        Some((held, at, mirrored)) => (held, at, false, mirrored),"),
+("            placed[n] = Some((self.placed(&found_pose, at, &rows[n], shaped), at));\n"
+ "            sources[n] = if shaped { ArtSource::Shaped } else { ArtSource::Held };",
+ "            let placed_at = if held_mirror { at | MIRROR } else { at };\n"
+ "            placed[n] = Some((self.placed(&found_pose, at, &rows[n], shaped), placed_at));\n"
+ "            sources[n] = if shaped { ArtSource::Shaped } else { ArtSource::Held };"),
+])
+
 # ---- 第七輪（T60）：譯名改用 RetroArch 核心 c12z、補魔改新增台詞（見 t60_text.py）----
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import t60_text
