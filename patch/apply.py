@@ -275,7 +275,10 @@ edit("crates/ssd-game/src/menu/status.rs", [
         let list = own(source)?;
         let count = *list.first()?;
         // 11:9593: Ginyu's two extra slots, or the others' one.
-        let ginyu = at(0x7E_FAED) == 0
+        // 7E:FAEC-FAED is the record's offset, stored by the builder itself (25:9588, TYA; STA, sixteen bits): its high
+        // byte is 0 but for the ninth record. The HD page does not run the builder, so the byte is computed, not read.
+        let high = (record.checked_sub(0x7E_0B00)? >> 8) & 0xFF;
+        let ginyu = high == 0
             && !in_set(unit)
             && (unit == 0x31 || (at(0x7E_F820) == 0xA5 && at(0x7E_F821) == offset));
         let total = if ginyu {
