@@ -356,27 +356,24 @@ pub(crate) fn containing_either(
     while start < groups.len() {
         let par = (groups[start].0, groups[start].1);
         let end = start + groups[start..].iter().take_while(|g| (g.0, g.1) == par).count();
-        // (the smallest holder as the art faces, exactly as `containing`, and the smallest held mirrored; the mirrored
-        // one only when its palette is nearer the frame's colours: Frieza's own art, not a Saibaman's of the same run)
-        let mut found: [Option<(u32, u32, i32, i32, u32)>; 2] = [None, None];
-        for (side, mirrored) in [false, true].into_iter().enumerate() {
-            let best = &mut found[side];
-            for &(_, _, distance, group) in &groups[start..end] {
-                for &at in group.objects.iter().filter(|at| usable(at)) {
-                    let object = &index.objects()[at as usize];
-                    let (w, h) = (usize::from(object.width), usize::from(object.height));
-                    let size = object.opaque();
-                    if size < opaque || w < pose.w || h < pose.h || best.is_some_and(|b| size >= b.0)
-                    {
-                        continue;
-                    }
-                    'places: for dy in 0..=h - pose.h {
+        // (each object as it faces and mirrored: the smallest that holds the pose, as `containing` picks among the run)
+        let mut best: Option<(u32, u32, i32, i32, bool)> = None;
+        for &(.., group) in &groups[start..end] {
+            for &at in group.objects.iter().filter(|at| usable(at)) {
+                let object = &index.objects()[at as usize];
+                let (w, h) = (usize::from(object.width), usize::from(object.height));
+                let size = object.opaque();
+                if size < opaque || w < pose.w || h < pose.h || best.is_some_and(|b| size >= b.0) {
+                    continue;
+                }
+                'places: for mirrored in [false, true] {
+                    for dy in 0..=h - pose.h {
                         for dx in 0..=w - pose.w {
                             if points.iter().all(|&(x, y)| {
                                 let ox = if mirrored { w - 1 - (x + dx) } else { x + dx };
                                 object.opaque_at(ox, y + dy)
                             }) {
-                                *best = Some((size, at, dx as i32, dy as i32, distance));
+                                best = Some((size, at, dx as i32, dy as i32, mirrored));
                                 break 'places;
                             }
                         }
@@ -384,12 +381,6 @@ pub(crate) fn containing_either(
                 }
             }
         }
-        let best = match found {
-            [Some(u), Some(m)] if m.4 < u.4 => Some((m.0, m.1, m.2, m.3, true)),
-            [Some(u), _] => Some((u.0, u.1, u.2, u.3, false)),
-            [None, Some(m)] => Some((m.0, m.1, m.2, m.3, true)),
-            [None, None] => None,
-        };
         if let Some((_, at, dx, dy, mirrored)) = best {
             return Some((at, dx, dy, mirrored));
         }
