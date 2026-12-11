@@ -1442,4 +1442,87 @@ edit(SNES + "ppu.rs", [
 """),
 ])
 
+# ---- 第十七輪（T60）e：診斷用（環境變數 SSD_VIEW_LOG 才啟用，平常不做事）----
+# 16:9 畫面自己變成 4:3：記錄每次「場景分類」與「視窗顯示來源（16:9 圖／4:3 備用圖）」的改變與原因。
+edit("crates/ssd-hd/src/world/wide.rs", [
+("""    let field_mode = is_field_mode(game_mode);
+    if let Some(state) = field
+        && field_mode
+        && check_field(log, state).is_ok()
+        && (trust_map || check_tiles(rom, state, log).is_map())
+    {
+        return Scene::Field;
+    }""",
+ """    let field_mode = is_field_mode(game_mode);
+    if view_log_on() {
+        let why = match field {
+            None => "no field state".to_string(),
+            Some(_) if !field_mode => format!("game mode {game_mode:02X} not a field mode"),
+            Some(state) => match check_field(log, state) {
+                Err(error) => format!("check_field: {error} (oam writes {})", log.oam_writes.len()),
+                Ok(()) if !(trust_map || check_tiles(rom, state, log).is_map()) => "check_tiles: not the map".to_string(),
+                Ok(()) => "field".to_string(),
+            },
+        };
+        view_log("scene", &why);
+    }
+    if let Some(state) = field
+        && field_mode
+        && check_field(log, state).is_ok()
+        && (trust_map || check_tiles(rom, state, log).is_map())
+    {
+        return Scene::Field;
+    }"""),
+("""/// Whether a line shows the Mode 7 plane alone""",
+ """/// Diagnostics (`SSD_VIEW_LOG`): whether they are on.
+pub fn view_log_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("SSD_VIEW_LOG").is_some())
+}
+
+/// Diagnostics (`SSD_VIEW_LOG`): prints `what` to stderr when it changed for `topic`.
+pub fn view_log(topic: &str, what: &str) {
+    static LAST: std::sync::Mutex<Vec<(String, String)>> = std::sync::Mutex::new(Vec::new());
+    let Ok(mut last) = LAST.lock() else { return };
+    match last.iter_mut().find(|(t, _)| t == topic) {
+        Some((_, old)) if old == what => {}
+        Some((_, old)) => {
+            eprintln!("VIEW {topic}: {what}");
+            *old = what.to_string();
+        }
+        None => {
+            eprintln!("VIEW {topic}: {what}");
+            last.push((topic.to_string(), what.to_string()));
+        }
+    }
+}
+
+/// Whether a line shows the Mode 7 plane alone"""),
+])
+edit("crates/ssd-app/src/app.rs", [
+("""    let shown = match shared {
+        Some(shared) => Some((&shared.picture.picture, Some(shared.serial))),
+        None => picture.map(|picture| (picture, None)),
+    };""",
+ """    let shown = match shared {
+        Some(shared) => Some((&shared.picture.picture, Some(shared.serial))),
+        None => picture.map(|picture| (picture, None)),
+    };
+    if ssd_hd::world::view_log_on() {
+        let what = match (shared.is_some(), picture.is_some()) {
+            (true, _) => "the 16:9 picture".to_string(),
+            (false, true) => format!(
+                "the 4:3 fallback (16:9 picture of frame {:?}, machine at {})",
+                hd_view.map(|(frame, _)| *frame),
+                machine.frame_count()
+            ),
+            (false, false) => "the PPU's frame".to_string(),
+        };
+        ssd_hd::world::view_log("window", &what);
+    }"""),
+])
+edit("crates/ssd-hd/src/world.rs", [
+("pub use wide::{\n", "pub use wide::{view_log, view_log_on};\npub use wide::{\n"),
+])
+
 print("patch OK")
