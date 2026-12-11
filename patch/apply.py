@@ -1358,4 +1358,88 @@ for rel, extra in (("translations/zh-tw/ui-zh-tw.tsv",
 
 # 4 倍速每次畫面更新要跑 4 幀，追趕上限 4 幀沒有餘裕；放寬到 8。
 edit("crates/ssd-app/src/app.rs", [("const CATCH_UP: u32 = 4;", "const CATCH_UP: u32 = 8;")])
+# ---- 第十七輪（T60）d：診斷用（環境變數 SSD_DROP_LOG 才啟用，平常不做事）----
+# 真機與 Rush 的模擬核心會丟掉「畫面顯示中」寫入 VRAM／OAM 的資料；RetroArch 的 snes9x 核心照收。
+# 開啟後把每次被丟掉的寫入（幀、掃描線、位址、觸發的指令位址）印到 stderr，用來找只在 Rush 出現的破圖。
+SNES = "third_party/jgenesis/backend/snes-core/src/"
+edit(SNES + "lib.rs", [
+("pub mod api;\n",
+ """pub mod api;
+
+/// Diagnostics, on with the environment variable `SSD_DROP_LOG`: the writes the PPU drops (VRAM outside the blanking,
+/// OAM in the active display), printed to stderr with the frame, the line, the address and the instruction last fetched.
+pub mod diag {
+    use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+    pub static ON: AtomicBool = AtomicBool::new(false);
+    pub static PC: AtomicU32 = AtomicU32::new(0);
+    pub static FRAME: AtomicU32 = AtomicU32::new(0);
+    static LAST: AtomicU32 = AtomicU32::new(u32::MAX);
+    pub fn init() {
+        if std::env::var_os("SSD_DROP_LOG").is_some() {
+            ON.store(true, Ordering::Relaxed);
+        }
+    }
+    #[inline]
+    pub fn on() -> bool {
+        ON.load(Ordering::Relaxed)
+    }
+    pub fn dropped(kind: &str, line: u16, address: u16) {
+        let pc = PC.load(Ordering::Relaxed);
+        let frame = FRAME.load(Ordering::Relaxed);
+        let key = pc ^ (frame << 24) ^ if kind == "OAM" { 1 << 23 } else { 0 };
+        if LAST.swap(key, Ordering::Relaxed) != key {
+            eprintln!("DROP {kind} frame {frame} line {line} addr {address:04X} pc {pc:06X}");
+        }
+    }
+}
+"""),
+])
+edit(SNES + "api.rs", [
+("""                        if self.main_cpu.will_fetch_opcode() {
+                            self.cpu_counters.opcode_fetches += 1;
+                        }""",
+ """                        if self.main_cpu.will_fetch_opcode() {
+                            self.cpu_counters.opcode_fetches += 1;
+                            if crate::diag::on() {
+                                let r = self.main_cpu.registers();
+                                crate::diag::PC.store(
+                                    (u32::from(r.pbr) << 16) | u32::from(r.pc),
+                                    std::sync::atomic::Ordering::Relaxed,
+                                );
+                            }
+                        }"""),
+("        if self.ppu.tick(master_cycles_elapsed) == PpuTickEffect::FrameComplete {\n",
+ "        if self.ppu.tick(master_cycles_elapsed) == PpuTickEffect::FrameComplete {\n            crate::diag::FRAME.fetch_add(1, std::sync::atomic::Ordering::Relaxed);\n"),
+("""    ) -> SnesLoadResult<Self> {
+        Self::create_from_image(rom, config, coprocessor_roms, save_writer)""",
+ """    ) -> SnesLoadResult<Self> {
+        crate::diag::init();
+        Self::create_from_image(rom, config, coprocessor_roms, save_writer)"""),
+])
+edit(SNES + "ppu.rs", [
+("""            self.vram[vram_addr].set_lsb(value);
+            self.line_log.push_vram_write(vram_addr as u16, self.vram[vram_addr]);
+        }""",
+ """            self.vram[vram_addr].set_lsb(value);
+            self.line_log.push_vram_write(vram_addr as u16, self.vram[vram_addr]);
+        } else if crate::diag::on() {
+            crate::diag::dropped("VRAM", self.state.scanline, self.registers.vram_address);
+        }"""),
+("""            self.vram[vram_addr].set_msb(value);
+            self.line_log.push_vram_write(vram_addr as u16, self.vram[vram_addr]);
+        }""",
+ """            self.vram[vram_addr].set_msb(value);
+            self.line_log.push_vram_write(vram_addr as u16, self.vram[vram_addr]);
+        } else if crate::diag::on() {
+            crate::diag::dropped("VRAM", self.state.scanline, self.registers.vram_address);
+        }"""),
+("""    fn handle_active_display_oam_write(&mut self, value: u8) {
+""",
+ """    fn handle_active_display_oam_write(&mut self, value: u8) {
+        if crate::diag::on() {
+            crate::diag::dropped("OAM", self.state.scanline, self.registers.oam_address);
+        }
+"""),
+])
+
 print("patch OK")
