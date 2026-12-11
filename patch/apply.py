@@ -1525,4 +1525,52 @@ edit("crates/ssd-hd/src/world.rs", [
 ("pub use wide::{\n", "pub use wide::{view_log, view_log_on};\npub use wide::{\n"),
 ])
 
+# ---- 第十七輪（T60）f：診斷用（環境變數 SSD_AUTOKEYS 才啟用，平常不做事）----
+# 視窗模式下在指定的機器幀按 HD 選單的鍵（"幀:menu 指令;..."，指令同 --ui-script 的 menu 行），用來在實機視窗重跑選單流程。
+edit("crates/ssd-app/src/app.rs", [
+("""    let burst = if state.hd.as_ref().is_some_and(hd::Hd::bursts) { HD_BURST } else { 1 };
+    let mut frames_run = 0_u32;""",
+ """    auto_keys(state, machine);
+    let burst = if state.hd.as_ref().is_some_and(hd::Hd::bursts) { HD_BURST } else { 1 };
+    let mut frames_run = 0_u32;"""),
+("""/// Ends a window frame: the sound of its frames goes to the device (`send`), then its picture is drawn (`draw`).""",
+ """/// Diagnostics (`SSD_AUTOKEYS`, "frame:menu line;..."): the HD menu's keys pressed at the machine frames given, in the
+/// window, as the `menu` lines of a UI script.
+fn auto_keys(state: &mut WindowState, machine: &Machine) {
+    use std::sync::{Mutex, OnceLock};
+    static KEYS: OnceLock<Mutex<Vec<(u64, crate::ui_script::MenuCommand)>>> = OnceLock::new();
+    let keys = KEYS.get_or_init(|| {
+        let mut keys = Vec::new();
+        if let Ok(text) = std::env::var("SSD_AUTOKEYS") {
+            for item in text.split(';').filter(|item| !item.trim().is_empty()) {
+                let Some((frame, line)) = item.split_once(':') else { continue };
+                let Ok(frame) = frame.trim().parse::<u64>() else { continue };
+                if let Ok(lines) = crate::ui_script::parse(line.trim())
+                    && let Some(crate::ui_script::Line { command: crate::ui_script::Command::Menu(menu), .. }) =
+                        lines.into_iter().next()
+                {
+                    keys.push((frame, menu));
+                }
+            }
+        }
+        Mutex::new(keys)
+    });
+    let Ok(mut keys) = keys.lock() else { return };
+    let now = machine.frame_count();
+    while keys.first().is_some_and(|(frame, _)| *frame <= now) {
+        let (frame, menu) = keys.remove(0);
+        eprintln!("AUTOKEY frame {now} (at {frame}): {menu:?}");
+        let Some(hd) = state.hd.as_mut() else { continue };
+        match menu {
+            crate::ui_script::MenuCommand::Open => hd.open(),
+            crate::ui_script::MenuCommand::Key(key) => hd.key(key, machine.wram()),
+            crate::ui_script::MenuCommand::Close => hd.close_menu(),
+            _ => {}
+        }
+    }
+}
+
+/// Ends a window frame: the sound of its frames goes to the device (`send`), then its picture is drawn (`draw`)."""),
+])
+
 print("patch OK")
