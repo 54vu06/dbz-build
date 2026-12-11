@@ -1584,4 +1584,25 @@ edit("crates/ssd-app/src/app.rs", [
 """),
 ])
 
+# ---- 第十七輪（T60）h：診斷用 SSD_AUTOKEYS 補充：每次按鍵印出當下的遊戲速度設定與重播狀態 ----
+edit("crates/ssd-app/src/app.rs", [
+("""    auto_keys(state, machine);
+""",
+ """    auto_keys(state, machine);
+    if std::env::var_os("SSD_AUTOKEYS").is_some()
+        && let Some(hd) = state.hd.as_ref()
+    {
+        let tempo = hd.driver().battle_tempo(machine.wram());
+        ssd_hd::world::view_log(
+            "tempo",
+            &format!(
+                "{tempo:?}, game speed value {:?}, replay active {}",
+                hd.driver().options().game.get("gameplay.game_speed"),
+                session.is_active()
+            ),
+        );
+    }
+"""),
+])
+
 print("patch OK")
