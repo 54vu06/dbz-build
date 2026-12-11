@@ -1653,4 +1653,42 @@ edit("crates/ssd-app/src/app.rs", [
         let Some(hd) = state.hd.as_mut() else { return };"""),
 ])
 
+# ---- 第十七輪（T60）k：診斷用 SSD_VIEW_LOG 補充：每 120 個視窗幀印出幀數與各階段耗時 ----
+edit("crates/ssd-app/src/app.rs", [
+("""            pacer.note_cost(frames_run, state.stages.frames());
+            stages = state.stages;
+            stats_frames += frames_run;""",
+ """            pacer.note_cost(frames_run, state.stages.frames());
+            stages = state.stages;
+            stats_frames += frames_run;
+            if ssd_hd::world::view_log_on() {
+                use std::sync::Mutex;
+                static ACC: Mutex<Option<(Instant, u32, u32, u32, Stages)>> = Mutex::new(None);
+                if let Ok(mut acc) = ACC.lock() {
+                    let (since, windows, run, asked, sum) =
+                        acc.get_or_insert_with(|| (Instant::now(), 0, 0, 0, Stages::default()));
+                    *windows += 1;
+                    *run += frames_run;
+                    *asked += requested;
+                    sum.driver += stages.driver;
+                    sum.emulate += stages.emulate;
+                    sum.history += stages.history;
+                    sum.hd += stages.hd;
+                    if *windows >= 120 {
+                        let wall = since.elapsed().as_secs_f64();
+                        eprintln!(
+                            "STAGES {windows} window frames {wall:.2} s, {run} frames ({:.1}/s), asked {asked}, tempo {:?}: driver {:.1} emulate {:.1} history {:.1} hd {:.1} ms per frame",
+                            f64::from(*run) / wall,
+                            pacer.tempo,
+                            sum.driver.as_secs_f64() * 1000.0 / f64::from((*run).max(1)),
+                            sum.emulate.as_secs_f64() * 1000.0 / f64::from((*run).max(1)),
+                            sum.history.as_secs_f64() * 1000.0 / f64::from((*run).max(1)),
+                            sum.hd.as_secs_f64() * 1000.0 / f64::from((*run).max(1)),
+                        );
+                        *acc = None;
+                    }
+                }
+            }"""),
+])
+
 print("patch OK")
