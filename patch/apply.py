@@ -1284,4 +1284,78 @@ edit("crates/ssd-game/src/menu/driver.rs", [
  "            return Some(screens::order_screen(&order::view(&self.order, &probe.form_labels())));"),
 ])
 
+# ---- 第十七輪（T60）c：遊戲速度 0.5～4 倍（選項 → 遊戲玩法，音樂維持原速）----
+# 沿用「戰鬥加速」的節拍機制（幾個遊戲幀配幾次畫面更新，聲音晶片時脈取倒數，音樂速度與音高不變），
+# 擴充成全程有效的倍數：0.5、1、1.5、2、2.5、3、3.5、4 倍。戰鬥中若另開「戰鬥加速」，以戰鬥加速為準。
+GP_PAGE = "crates/ssd-menus/src/options/gameplay.rs"
+edit(GP_PAGE, [
+("pub const BATTLE_SPEED_CHOICES: &[&str] = &[\"Off\", \"1.5x\", \"2.0x\"];",
+ """pub const BATTLE_SPEED_CHOICES: &[&str] = &["Off", "1.5x", "2.0x"];
+
+/// The key of the game speed, kept in the slot file: the stored number is the choice's place in [`GAME_SPEED_CHOICES`].
+pub const GAME_SPEED: &str = "gameplay.game_speed";
+/// The choices of the game speed, the whole game (the field, the menus of the game, the battles) at that many times its
+/// speed with the music and the sound effects at theirs; 1.0x is the original.
+pub const GAME_SPEED_CHOICES: &[&str] = &["0.5x", "1.0x", "1.5x", "2.0x", "2.5x", "3.0x", "3.5x", "4.0x"];
+/// The default game speed: 1.0x.
+pub const GAME_SPEED_DEFAULT: u8 = 1;
+/// The tempo of each game speed (frames of the game, frames of the screen), in the order of its choices.
+pub const GAME_TEMPOS: [(u32, u32); 8] = [(1, 2), (1, 1), (3, 2), (2, 1), (5, 2), (3, 1), (7, 2), (4, 1)];"""),
+("""    RowDef {
+        key: "gameplay.encounters",""",
+ """    RowDef {
+        key: GAME_SPEED,
+        label: "Game speed (music as is)",
+        group: "Game",
+        help: "Runs the whole game from 0.5 to 4 times as fast. The music and the sound effects keep their speed and pitch. In a battle, the battle speed above takes its place when it is on.",
+        kind: Kind::Choice(GAME_SPEED_CHOICES),
+        source: Source::Stored { default: GAME_SPEED_DEFAULT },
+    },
+    RowDef {
+        key: "gameplay.encounters","""),
+("""/// The battle speed's choice in the slot's values""",
+ """/// The game speed's tempo in the slot's values, `None` at 1.0x (and when the value is missing or not a choice's).
+#[must_use]
+pub fn game_tempo(values: &super::Values) -> Option<(u32, u32)> {
+    let choice = values
+        .get(GAME_SPEED)
+        .and_then(|value| usize::try_from(value).ok())
+        .filter(|&choice| choice < GAME_SPEED_CHOICES.len())
+        .unwrap_or(usize::from(GAME_SPEED_DEFAULT));
+    Some(GAME_TEMPOS[choice]).filter(|&(frames, refreshes)| frames != refreshes)
+}
+
+/// The battle speed's choice in the slot's values"""),
+])
+edit("crates/ssd-game/src/gameplay.rs", [
+("""    let choice = page::battle_speed(values);
+    let tempo = BATTLE_TEMPOS.get(choice.checked_sub(1)?).copied()?;
+    (in_battle(wram) && animation_factor(wram, values) == 1).then_some(tempo)""",
+ """    if animation_factor(wram, values) != 1 {
+        return None;
+    }
+    let battle = in_battle(wram);
+    let choice = page::battle_speed(values);
+    if let Some(tempo) = choice.checked_sub(1).and_then(|choice| BATTLE_TEMPOS.get(choice).copied())
+        && battle
+    {
+        return Some(tempo);
+    }
+    page::game_tempo(values)"""),
+])
+for rel, extra in (("translations/zh-tw/ui-zh-tw.tsv",
+                    "Game speed (music as is)\t遊戲速度（音樂原速）\n"
+                    "Runs the whole game from 0.5 to 4 times as fast. The music and the sound effects keep their speed and pitch. In a battle, the battle speed above takes its place when it is on.\t整個遊戲以 0.5 到 4 倍速進行，音樂與音效維持原本的速度與音高。戰鬥中若開啟上方的「戰鬥加速」，以戰鬥加速為準。\n"
+                    "0.5x\t×0.5\n1.0x\t×1\n2.5x\t×2.5\n3.0x\t×3\n3.5x\t×3.5\n4.0x\t×4\n"),
+                   ("translations/zh-hk/ui-zh-hk.tsv",
+                    "Game speed (music as is)\t遊戲速度（音樂原速）\n"
+                    "Runs the whole game from 0.5 to 4 times as fast. The music and the sound effects keep their speed and pitch. In a battle, the battle speed above takes its place when it is on.\t整個遊戲以 0.5 到 4 倍速進行，音樂與音效維持原本的速度與音高。戰鬥中若開啟上方的「戰鬥加速」，以戰鬥加速為準。\n"
+                    "0.5x\t×0.5\n1.0x\t×1\n2.5x\t×2.5\n3.0x\t×3\n3.5x\t×3.5\n4.0x\t×4\n")):
+    q = root / rel
+    t = q.read_text(encoding="utf-8")
+    if "Game speed (music as is)" not in t:
+        q.write_text(t.rstrip("\n") + "\n" + extra, encoding="utf-8", newline="")
+
+# 4 倍速每次畫面更新要跑 4 幀，追趕上限 4 幀沒有餘裕；放寬到 8。
+edit("crates/ssd-app/src/app.rs", [("const CATCH_UP: u32 = 4;", "const CATCH_UP: u32 = 8;")])
 print("patch OK")
