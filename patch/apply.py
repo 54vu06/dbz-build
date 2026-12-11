@@ -1605,4 +1605,32 @@ edit("crates/ssd-app/src/app.rs", [
 """),
 ])
 
+# ---- 第十七輪（T60）i：診斷用 SSD_AUTOKEYS 補充：每次按鍵後印出 HD 選單的畫面、幕與選項游標 ----
+edit("crates/ssd-app/src/app.rs", [
+("""        eprintln!("AUTOKEY frame {now} (at {frame}): {menu:?}");
+        let Some(hd) = state.hd.as_mut() else { continue };
+        match menu {
+            crate::ui_script::MenuCommand::Open => hd.open(),
+            crate::ui_script::MenuCommand::Key(key) => hd.key(key, machine.wram()),
+            crate::ui_script::MenuCommand::Close => hd.close_menu(),
+            _ => {}
+        }""",
+ """        let Some(hd) = state.hd.as_mut() else { continue };
+        match menu {
+            crate::ui_script::MenuCommand::Open => hd.open(),
+            crate::ui_script::MenuCommand::Key(key) => hd.key(key, machine.wram()),
+            crate::ui_script::MenuCommand::Close => hd.close_menu(),
+            _ => {}
+        }
+        let driver = hd.driver();
+        let nav = driver.nav();
+        eprintln!(
+            "AUTOKEY frame {now} (at {frame}): {menu:?} -> screen {:?}, curtain {:?}, options {:?} row {}",
+            driver.screen(),
+            driver.curtain(),
+            nav.options_category(),
+            nav.options_row()
+        );"""),
+])
+
 print("patch OK")
