@@ -84,6 +84,17 @@ def zh(text):
     return '\n'.join(out) + '\n'
 
 
+def hk(text):
+    """zh-hk：只補魔改新增台詞（譯名維持香港譯文）。"""
+    out = text.rstrip('\n').split('\n')
+    seen = {ln.split('\t')[0] for ln in out}
+    for k, v, note in ADD:
+        assert k not in seen
+        out.append('\t'.join([k, v, note]))
+    out.insert(1, '# T60 版修改：補魔改新增台詞 battle:496-503（與 zh-tw 相同）。')
+    return '\n'.join(out) + '\n'
+
+
 def ui(text):
     lines = text.replace('卡牌', '卡片').replace('修業', '修行').split('\n')
     lines.insert(1, '# T60 版修改（2026-12-09）：「卡牌」→「卡片」、「修業」→「修行」，與 RetroArch 核心 c12z 一致。')

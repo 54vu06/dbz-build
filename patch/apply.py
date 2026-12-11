@@ -523,7 +523,8 @@ edit("third_party/jgenesis/backend/snes-core/src/ppu/linelog.rs", [
 # ---- 第七輪（T60）：譯名改用 RetroArch 核心 c12z、補魔改新增台詞（見 t60_text.py）----
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import t60_text
-for rel, fn in (("translations/zh-tw/zh-tw.tsv", t60_text.zh), ("translations/zh-tw/ui-zh-tw.tsv", t60_text.ui)):
+for rel, fn in (("translations/zh-tw/zh-tw.tsv", t60_text.zh), ("translations/zh-tw/ui-zh-tw.tsv", t60_text.ui),
+                ("translations/zh-hk/zh-hk.tsv", t60_text.hk)):
     q = root / rel
     q.write_text(fn(q.read_text(encoding="utf-8")), encoding="utf-8", newline="")
 
