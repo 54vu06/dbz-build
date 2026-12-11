@@ -1633,4 +1633,24 @@ edit("crates/ssd-app/src/app.rs", [
         );"""),
 ])
 
+# ---- 第十七輪（T60）j：診斷用 SSD_AUTOKEYS 補充：一個視窗幀最多按一個鍵，且兩鍵之間至少隔 8 個視窗幀（選單在幕後連跑多幀時不會吞鍵）----
+edit("crates/ssd-app/src/app.rs", [
+("""    let Ok(mut keys) = keys.lock() else { return };
+    let now = machine.frame_count();
+    while keys.first().is_some_and(|(frame, _)| *frame <= now) {""",
+ """    let Ok(mut keys) = keys.lock() else { return };
+    let now = machine.frame_count();
+    static GAP: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    if GAP.load(std::sync::atomic::Ordering::Relaxed) > 0 {
+        GAP.fetch_sub(1, std::sync::atomic::Ordering::Relaxed);
+        return;
+    }
+    if keys.first().is_some_and(|(frame, _)| *frame <= now) {
+        GAP.store(8, std::sync::atomic::Ordering::Relaxed);"""),
+("""        let (frame, menu) = keys.remove(0);
+        let Some(hd) = state.hd.as_mut() else { continue };""",
+ """        let (frame, menu) = keys.remove(0);
+        let Some(hd) = state.hd.as_mut() else { return };"""),
+])
+
 print("patch OK")
