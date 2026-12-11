@@ -1208,4 +1208,80 @@ edit("crates/ssd-menus/src/screens/status.rs", [
         let top = 113.0 + ROW * row as f32;"""),
 ])
 
+# ---- 第十七輪（T60）a：重力修行（界王星、太空船重力裝置、比克）不套敵人縮放 ----
+# 「倍重力」是敵方單位 0x55-0x5F；自由成長的敵人縮放會依隊伍等級把它的 HP／BP／經驗放大（BP 上萬），
+# RetroArch 與原版都是單位表原值。縮放與經驗兩個掛點都跳過這些單位。
+SCALING_RS = "crates/ssd-game/src/mods/scaling.rs"
+edit(SCALING_RS, [
+("""const ROW_LEVEL: u32 = 1;
+const ROW_EXP: u32 = 11;""",
+ """const ROW_LEVEL: u32 = 1;
+const ROW_EXP: u32 = 11;
+/// The gravity of the training (units `$55`..=`$5F`, King Kai's planet, the ship's machine, Piccolo's training): not an enemy
+/// the party meets, so its numbers stay the unit table's, as in the original.
+const GRAVITY: core::ops::RangeInclusive<u8> = 0x55..=0x5F;"""),
+("""            if ctx.peek8(base + FLAGS) == 0 || level == 0 {
+                continue;
+            }""",
+ """            if ctx.peek8(base + FLAGS) == 0 || level == 0 || GRAVITY.contains(&ctx.peek8(base + UNIT)) {
+                continue;
+            }"""),
+("""        if row < UNIT_ROWS * UNIT_ROW_LEN && row % UNIT_ROW_LEN == 0 {""",
+ """        if row < UNIT_ROWS * UNIT_ROW_LEN
+            && row % UNIT_ROW_LEN == 0
+            && !GRAVITY.contains(&u8::try_from(row / UNIT_ROW_LEN).unwrap_or(0))
+        {"""),
+])
+
+# ---- 第十七輪（T60）b：我方弗力札的頭像跟著型態（第一型態 35、第二 36、第三 37、最終 38）----
+# 角色 13 的頭像原本固定 0x38（最終型態）。T60 的弗力札紀錄第二位元組就是目前型態的單位（35-38），
+# 原版遊戲的角落頭像也是取這個位元組：35/36 共用一組圖（前半／後半），37/38 共用一組（前半／後半）。
+edit("crates/ssd-catalogue/src/art.rs", [
+("const SECOND_FACE_PICTURES: [u8; 7] = [0x09, 0x0A, 0x0C, 0x50, 0x61, 0x38, 0x31];",
+ "const SECOND_FACE_PICTURES: [u8; 8] = [0x09, 0x0A, 0x0C, 0x50, 0x61, 0x36, 0x38, 0x31];"),
+("        0x38 => 0x09_D300,\n", "        0x35..=0x38 => 0x09_D300,\n"),
+])
+edit("crates/ssd-game/src/menu.rs", [
+("""    /// The bus address of the party record of a character, if one is in use.
+    fn record_of(&self, character: u8) -> Option<u32> {""",
+ """    /// The corner face of character `character`: its label's, except T60's Frieza (13), whose face is his form, the unit
+    /// byte of his record (`$35` to `$38`), as the original's corner reads it.
+    pub(crate) fn face_of(&self, character: u8) -> Option<u8> {
+        if character == T60_FRIEZA
+            && let Some(unit) = self.record_of(character).and_then(|record| self.byte(record + RECORD_UNIT))
+            && (0x35..=0x38).contains(&unit)
+        {
+            return Some(unit);
+        }
+        self.labels.characters.get(usize::from(character)).and_then(|label| label.face)
+    }
+
+    /// The labels with the faces of the party as they are now ([`MenuProbe::face_of`]).
+    #[must_use]
+    pub fn form_labels(&self) -> Labels {
+        let mut labels = self.labels.clone();
+        if let Some(label) = labels.characters.get_mut(usize::from(T60_FRIEZA)) {
+            label.face = self.face_of(T60_FRIEZA);
+        }
+        labels
+    }
+
+    /// The bus address of the party record of a character, if one is in use.
+    fn record_of(&self, character: u8) -> Option<u32> {"""),
+("const RECORD_CHARACTER: u32 = 0x1C;",
+ "const RECORD_CHARACTER: u32 = 0x1C;\n/// The unit of a record (its second byte), the corner face of the original.\nconst RECORD_UNIT: u32 = 0x01;\n/// T60's Frieza, character 13.\nconst T60_FRIEZA: u8 = 13;"),
+("""            bp: self.bp_of(record)?,
+            face: label.and_then(|label| label.face),""",
+ """            bp: self.bp_of(record)?,
+            face: self.face_of(character),"""),
+])
+edit("crates/ssd-game/src/menu/cards.rs", [
+("                    face: label.and_then(|label| label.face),",
+ "                    face: self.face_of(character),"),
+])
+edit("crates/ssd-game/src/menu/driver.rs", [
+("            return Some(screens::order_screen(&order::view(&self.order, labels)));",
+ "            return Some(screens::order_screen(&order::view(&self.order, &probe.form_labels())));"),
+])
+
 print("patch OK")
