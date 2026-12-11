@@ -538,4 +538,23 @@ edit("crates/ssd-game/src/cheats.rs", [
  'assert_eq!(BLOCK + BLOCK_LEN as u32 - 1, 0x7F_F21F, "the block ends at $7F:F21F");'),
 ])
 
+# ---- 第十三輪（T60）：資料包（自由成長等）可套用在 2 MiB 的 T60 ROM ----
+# 上游只收 1 MiB 的原版 ROM，且把資料包的目錄與資料放在 $20:8000 起；T60（P69）是 2 MiB，$20-$26 與 $3F
+# 都有魔改內容，$27-$3E 全空。放寬大小檢查，並把資料包的區段移到 $28 起、2 MiB 時用到 $3E 為止。
+edit("crates/ssd-mod/src/image.rs", [
+("const FIRST_BANK: u8 = 0x20;", "const FIRST_BANK: u8 = 0x28;"),
+("const LAST_BANK_2_MIB: u8 = 0x3F;", "const LAST_BANK_2_MIB: u8 = 0x3E;"),
+("pub(crate) const DIRECTORY_BUS: u32 = 0x20_8000;", "pub(crate) const DIRECTORY_BUS: u32 = 0x28_8000;"),
+("""    if rom.len() != ROM_LEN {
+        return Err(PackError::RomSize { len: rom.len() });""",
+"""    if rom.len() != ROM_LEN && rom.len() != 2 * ROM_LEN {
+        return Err(PackError::RomSize { len: rom.len() });"""),
+])
+edit("crates/ssd-mod/src/check.rs", [
+("""    if rom.len() != ROM_LEN {
+        errors.push(PackError::RomSize { len: rom.len() });""",
+"""    if rom.len() != ROM_LEN && rom.len() != 2 * ROM_LEN {
+        errors.push(PackError::RomSize { len: rom.len() });"""),
+])
+
 print("patch OK")
