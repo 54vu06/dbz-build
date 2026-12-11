@@ -1717,4 +1717,11 @@ edit("crates/ssd-app/src/app.rs", [
         }"""),
 ])
 
+# ---- 第十七輪（T60）m：診斷用 SSD_TEMPO_REPLAY：播放重播時也套用遊戲速度（只供畫面測試，重播可能因此走樣）----
+edit("crates/ssd-app/src/app.rs", [
+("""    battle_tempo.filter(|_| multiplier == 1 && !replay_active)""",
+ """    let replay_active = replay_active && std::env::var_os("SSD_TEMPO_REPLAY").is_none();
+    battle_tempo.filter(|_| multiplier == 1 && !replay_active)"""),
+])
+
 print("patch OK")
