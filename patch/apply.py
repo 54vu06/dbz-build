@@ -557,4 +557,12 @@ edit("crates/ssd-mod/src/check.rs", [
         errors.push(PackError::RomSize { len: rom.len() });"""),
 ])
 
+# 重播：映像檔前 1 MiB 不等於 2 MiB 的 T60 ROM；整份映像檔的 CRC 相符即可（它已包含 ROM）。
+edit("crates/ssd-oracle/src/replay.rs", [
+("""        let rom_crc32 = ssd_rom::crc32(rom);
+        if rom_crc32 != self.rom_crc32 {""",
+"""        let rom_crc32 = ssd_rom::crc32(rom);
+        if rom_crc32 != self.rom_crc32 && ssd_rom::crc32(&image) != tag.image_crc32 {"""),
+])
+
 print("patch OK")
