@@ -617,7 +617,15 @@ pub fn has_level_slot(id: u8) -> bool {
     level_slot(id).is_some()
 }"""),
 ("    (id < CHARACTERS).then_some(SNAPSHOT_HIGH + 2 * usize::from(id))",
- "    (id < CHARACTERS || id == 13 || id == 14).then_some(SNAPSHOT_HIGH + 2 * usize::from(id))"),
+ """    // T60: id 9 (no such character in T60) lends its two bytes to party slot 9 (`record_high`); Frieza (13) and Ginyu (14)
+    // keep theirs at +0x3E and +0x3C, after the completed game's marker (+0x38..+0x3B), which they used to overlap.
+    match id {
+        9 => None,
+        13 => Some(SNAPSHOT_HIGH + 0x1E),
+        14 => Some(SNAPSHOT_HIGH + 0x1C),
+        id if id < CHARACTERS => Some(SNAPSHOT_HIGH + 2 * usize::from(id)),
+        _ => None,
+    }"""),
 ("""    if id < CHARACTERS && levels_live(wram) {
         let at = at(wide_level_at(id));""",
  """    if has_level_slot(id) && levels_live(wram) {
@@ -674,7 +682,7 @@ fn game_cap(ctx: &Ctx<'_>, id: u8) -> u8 {
 /// HP and KI above the new maxima come down to them. Then T60's code ends as before.
 fn t60_bp_restore(ctx: &mut Ctx<'_>) {
     if level_cap(ctx).is_some() {
-        for slot in 0..PARTY_SLOTS {
+        for slot in 0..T60_PARTY_RECORDS {
             let record = party_record(slot);
             if ctx.peek8(record + FLAGS) == 0 {
                 continue;
@@ -727,7 +735,7 @@ const TIE_COPY_END: u32 = 0x06_E930;
 
 fn tie_copy(ctx: &mut Ctx<'_>) {
     let offset = u32::from(ctx.x());
-    if level_cap(ctx).is_some() && offset < 0x20 * PARTY_SLOTS && offset % 0x20 == 0 {
+    if level_cap(ctx).is_some() && offset < 0x20 * T60_PARTY_RECORDS && offset % 0x20 == 0 {
         let record = party_record(0) + offset;
         let id = ctx.peek8(record + CHARACTER);
         if has_table(id) {
@@ -759,6 +767,444 @@ edit("crates/ssd-game/src/menu/save.rs", [
                     let slot = usize::from(crate::mods::state::level_slot(leader)?);
                     levels.get(2 * slot..2 * slot + 2)
                 })"""),
+])
+
+# ---- 第十六輪（T60）：寬 BP 穿過 T60 自己的 BP 複製；十二格隊伍；界王拳旗標的新位址 ----
+# 1. T60 把原版的快照存檔（01:FE4B）與複製到 A 方（05:AE81）換成自己的程式（22:A500、22:BC58），RTL 不是原版的，
+#    上游掛在原版 RTL（01:FE7D、05:AE94）的寬 BP 掛點從不執行：BP 超過 16,777,215 的角色在戰鬥中只剩低 24 位元，
+#    戰後高位被清掉（悟空 16,777,632 → 416，背景實測）。T60 另有自己的複製（悟飯的十分之一、快照到紀錄、基紐身體交換的
+#    快照與紀錄備份）；這些都改由掛點把高位一起帶過去。界王拳的加法也是 T60 的（22:E3E0，上限 9,999,999）。
+# 2. 魔改底的隊伍有十二格（0x180），上游只認九格；後期第十人（比克或悟空）落在第 9 格。第 9 格的高位借用沒有這個
+#    角色的 id 9 快照高位（+0x32，存檔附檔會存），第 10、11 格不會有人。弗力札的快照高位原在 +0x3A，與破關標記
+#    SSDc（+0x38..+0x3B）重疊，改到 +0x3E。
+# 3. 魔改底把 $0C20-$0C46 的戰鬥變數搬到 $0A20 起（$0C20 起是第 10-12 格紀錄）：界王拳旗標 $0C36 → $0A36。
+STATE_RS = "crates/ssd-game/src/mods/state.rs"
+edit(STATE_RS, [
+("pub const PARTY_SLOTS: u32 = 9;",
+ "/// T60: ten of the twelve party records have a high part (the tenth is the last member of a full party).\npub const PARTY_SLOTS: u32 = 10;\n/// T60: the high part of party slot 9, in the bytes of the snapshot of character 9 (no such character in T60).\npub const SLOT_9_HIGH: usize = SNAPSHOT_HIGH + 2 * 9;"),
+("        return Some(PARTY_HIGH + 2 * k as usize);",
+ "        return Some(if k == 9 { SLOT_9_HIGH } else { PARTY_HIGH + 2 * k as usize });"),
+("""        events.push(HostEvent::Wram { address: MARKER_AT, bytes: MARKER.to_vec() });
+    }""",
+ """        // T60: the snapshot high parts of Frieza and Ginyu (+0x3C..+0x3F) are not saved; they start at zero too.
+        events.push(HostEvent::Wram { address: BLOCK + 0x3C, bytes: vec![0; 4] });
+        events.push(HostEvent::Wram { address: MARKER_AT, bytes: MARKER.to_vec() });
+    }"""),
+])
+
+edit(LEVELS, [
+("""    snapshot_high, wide_level_at,
+};""",
+ """    snapshot_high, wide_level_at,
+};
+use super::state::record_high;"""),
+("MARKER, MARKER_AT, PARTY_HIGH, PARTY_SLOTS,", "MARKER, MARKER_AT, PARTY_SLOTS,"),
+("""/// The 40-bit BP of the record.
+fn bp_of(ctx: &Ctx<'_>, record: u32) -> u64 {
+    let high = if block_live_ctx(ctx) {
+        u64::from(ctx.peek16(BLOCK + (PARTY_HIGH as u32 + 2 * slot_of(record))))
+    } else {
+        0
+    };
+    u64::from(peek24(ctx, record + BP)) | high << 24
+}""",
+ """/// The 40-bit BP of the record.
+fn bp_of(ctx: &Ctx<'_>, record: u32) -> u64 {
+    u64::from(peek24(ctx, record + BP)) | u64::from(record_high_of(ctx, record)) << 24
+}"""),
+("""fn set_bp(ctx: &mut Ctx<'_>, record: u32, bp: u64) {
+    let (low, high) = super::state::split(bp);
+    write24(ctx, record + BP, low);
+    if high != 0 {
+        make_block_live(ctx);
+    }
+    if block_live_ctx(ctx) {
+        ctx.write16(BLOCK + (PARTY_HIGH as u32 + 2 * slot_of(record)), high);
+    }
+}""",
+ """fn set_bp(ctx: &mut Ctx<'_>, record: u32, bp: u64) {
+    // A record without a high part (T60's party slots 10 and 11) saturates at 24 bits.
+    let bp = if record_high(record).is_some() { bp } else { bp.min(0xFF_FFFF) };
+    let (low, high) = super::state::split(bp);
+    write24(ctx, record + BP, low);
+    set_record_high(ctx, record, high);
+}"""),
+("""    ctx.resume_at(TIE_COPY_END);
+}
+""",
+ """    ctx.resume_at(TIE_COPY_END);
+}
+
+/// T60 has twelve party records (the original nine).
+const T60_PARTY_RECORDS: u32 = 12;
+/// Side record A, and the word that names the party record a copy to side A is at.
+const SIDE_A: u32 = 0x7E_1400;
+const PARTY_OFFSET: u32 = 0x7E_14C3;
+/// `22:BCC1`: the RTL of T60's copy of the party record at `$14C3` to side A (`05:AE81` jumps to `22:BC58`).
+const T60_SIDE_A_COPY_END: u32 = 0x22_BCC1;
+/// `22:BB18`: T60's snapshot save loop (`01:FE4B` jumps to `22:A500`, which goes on here), and its end (`JML 22:B974`).
+const T60_SNAPSHOT_SAVE: u32 = 0x22_BB18;
+const T60_SNAPSHOT_SAVE_END: u32 = 0x22_BBCA;
+/// `22:B9A2`: T60's tenth of Gohan's BP (called from `22:B95C` and `22:B98D`, `$06` not zero: units `$10` and `$4D` are kept), and
+/// its `RTS`.
+const T60_TENTH: u32 = 0x22_B9A2;
+const T60_TENTH_END: u32 = 0x22_BA16;
+/// `22:BAB1`: the `RTS` of `22:BA80`, which puts the snapshot of the record at `$7E:0B00 + X` back into it and into side A.
+const T60_SNAPSHOT_TO_RECORD_END: u32 = 0x22_BAB1;
+/// `22:A140`: T60's backup of character `X / 3`'s snapshot to `$7F:9C00 + X` (once: its flag at `$7F:9C80 + X` becomes `$A5`).
+const T60_SNAPSHOT_BACKUP: u32 = 0x22_A140;
+/// `22:A236`: after T60 put the backed-up snapshots back (`22:A210..A234`), before it puts them into the records.
+const T60_SNAPSHOTS_RESTORED: u32 = 0x22_A236;
+/// `22:A279`: the last store of T60's copy of a snapshot into the record at `$7E:0B00 + Y` (the copy path only).
+const T60_RECORD_FROM_SNAPSHOT: u32 = 0x22_A279;
+/// `22:D55B`: after T60's backup of the twelve records to `$7F:9E00`; `22:D572`: its backup of the record at `$7E:0B00 + X`.
+const T60_RECORDS_BACKED_UP: u32 = 0x22_D55B;
+const T60_RECORD_BACKUP: u32 = 0x22_D572;
+/// `22:A319`: the last store of T60's restore of the record at `$7E:0B00 + Y` from its backup (Ginyu's body change undone).
+const T60_RECORD_RESTORED: u32 = 0x22_A319;
+/// T60's flags of the snapshot backups (`$A5`: backed up).
+const T60_BACKUP_FLAGS: u32 = 0x7F_9C80;
+const BACKED_UP: u8 = 0xA5;
+/// The units whose snapshot T60 keeps a tenth of the BP of (below 9,999,999; none at or above it), and T60's top BP.
+const TENTH_UNITS: [u8; 3] = [0x10, 0x11, 0x4D];
+const T60_BP_TOP: u64 = 9_999_999;
+/// The high parts of T60's backups: the block's bytes from `+0x8C`, outside the saved ones and the scratch, with a marker of
+/// their own (`SSDt`, as the power-on fill of work RAM is random): ten party slots, then fifteen snapshots.
+const T60_AREA_MARKER: u32 = BLOCK + 0x8C;
+const T60_AREA_MARK: [u8; 4] = *b"SSDt";
+const T60_RECORD_BACKUPS: u32 = BLOCK + 0x90;
+const T60_SNAPSHOT_BACKUPS: u32 = BLOCK + 0xA4;
+const T60_SNAPSHOT_IDS: u8 = 15;
+const T60_AREA_END: u32 = T60_SNAPSHOT_BACKUPS + 2 * T60_SNAPSHOT_IDS as u32;
+
+fn t60_area_live(ctx: &Ctx<'_>) -> bool {
+    T60_AREA_MARK.iter().enumerate().all(|(k, &byte)| ctx.peek8(T60_AREA_MARKER + k as u32) == byte)
+}
+
+fn make_t60_area_live(ctx: &mut Ctx<'_>) {
+    if !t60_area_live(ctx) {
+        for at in T60_RECORD_BACKUPS..T60_AREA_END {
+            ctx.write8(at, 0);
+        }
+        for (k, &byte) in T60_AREA_MARK.iter().enumerate() {
+            ctx.write8(T60_AREA_MARKER + k as u32, byte);
+        }
+    }
+}
+
+/// The high part of the record at `record` (party, enemy or side), 0 without one or without the block.
+fn record_high_of(ctx: &Ctx<'_>, record: u32) -> u16 {
+    match record_high(record) {
+        Some(offset) if block_live_ctx(ctx) => ctx.peek16(BLOCK + offset as u32),
+        _ => 0,
+    }
+}
+
+/// Sets the high part of the record at `record` (the block made live when it is not zero).
+fn set_record_high(ctx: &mut Ctx<'_>, record: u32, high: u16) {
+    if let Some(offset) = record_high(record) {
+        if high != 0 {
+            make_block_live(ctx);
+        }
+        if block_live_ctx(ctx) {
+            ctx.write16(BLOCK + offset as u32, high);
+        }
+    }
+}
+
+fn snapshot_high_of(ctx: &Ctx<'_>, id: u8) -> u16 {
+    match snapshot_high(id) {
+        Some(offset) if block_live_ctx(ctx) => ctx.peek16(BLOCK + offset as u32),
+        _ => 0,
+    }
+}
+
+fn set_snapshot_high(ctx: &mut Ctx<'_>, id: u8, high: u16) {
+    if let Some(offset) = snapshot_high(id) {
+        if high != 0 {
+            make_block_live(ctx);
+        }
+        if block_live_ctx(ctx) {
+            ctx.write16(BLOCK + offset as u32, high);
+        }
+    }
+}
+
+/// Writes the 40-bit `bp` into character `id`'s snapshot (24 bits for a character without a high part).
+fn set_snapshot(ctx: &mut Ctx<'_>, id: u8, bp: u64) {
+    let bp = if snapshot_high(id).is_some() { bp } else { bp.min(0xFF_FFFF) };
+    let (low, high) = super::state::split(bp);
+    write24(ctx, snapshot_at(id), low);
+    set_snapshot_high(ctx, id, high);
+}
+
+/// The record at `offset` from `$7E:0B00`, when it is one of T60's twelve.
+fn t60_record(offset: u32) -> Option<u32> {
+    (offset < 0x20 * T60_PARTY_RECORDS && offset % 0x20 == 0).then_some(party_record(0) + offset)
+}
+
+/// `22:BCC1`: side A takes the high part of the party record T60 copied into it.
+fn t60_side_a_copy(ctx: &mut Ctx<'_>) {
+    if block_live_ctx(ctx)
+        && let Some(record) = t60_record(u32::from(ctx.peek16(PARTY_OFFSET)))
+    {
+        let high = record_high_of(ctx, record);
+        set_record_high(ctx, SIDE_A, high);
+    }
+    ctx.resume_at(T60_SIDE_A_COPY_END);
+}
+
+/// `22:BB18`: T60's snapshot save on the 40-bit BP. Each record in use (`$C0` or more) puts its BP into its character's snapshot, a
+/// tenth of it for [`TENTH_UNITS`] below [`T60_BP_TOP`] (nothing at or above it), as T60's loop does on 24 bits; then T60's code
+/// goes on at the loop's end. Without the block T60's loop runs.
+fn t60_snapshot_save(ctx: &mut Ctx<'_>) {
+    if !block_live_ctx(ctx) {
+        ctx.resume_at(T60_SNAPSHOT_SAVE);
+        return;
+    }
+    for slot in 0..T60_PARTY_RECORDS {
+        let record = party_record(slot);
+        if ctx.peek8(record + FLAGS) < 0xC0 {
+            continue;
+        }
+        let id = ctx.peek8(record + CHARACTER);
+        let bp = bp_of(ctx, record);
+        if !TENTH_UNITS.contains(&ctx.peek8(record + 1)) {
+            set_snapshot(ctx, id, bp);
+        } else if bp < T60_BP_TOP {
+            set_snapshot(ctx, id, bp / 10);
+        }
+    }
+    ctx.set_y((0x20 * T60_PARTY_RECORDS) as u16);
+    ctx.resume_at(T60_SNAPSHOT_SAVE_END);
+}
+
+/// `22:B9A2`: T60's tenth of Gohan's BP on the 40-bit BP. Each record of character 1 with flags bit 7 (and, when `$06` is not
+/// zero, a unit other than `$10` and `$4D`) whose BP is 5,000,000 or more and a multiple of ten gets a tenth of it, and so does
+/// Gohan's snapshot. Without the block T60's routine runs.
+fn t60_tenth(ctx: &mut Ctx<'_>) {
+    if !block_live_ctx(ctx) {
+        ctx.resume_at(T60_TENTH);
+        return;
+    }
+    let keep_forms = ctx.peek16(0x7E_0006) != 0;
+    for slot in 0..T60_PARTY_RECORDS {
+        let record = party_record(slot);
+        if ctx.peek8(record + CHARACTER) != 1 || ctx.peek8(record + FLAGS) & 0x80 == 0 {
+            continue;
+        }
+        if keep_forms && matches!(ctx.peek8(record + 1), 0x10 | 0x4D) {
+            continue;
+        }
+        let bp = bp_of(ctx, record);
+        if bp >= 5_000_000 && bp % 10 == 0 {
+            set_bp(ctx, record, bp / 10);
+            set_snapshot(ctx, 1, bp / 10);
+        }
+    }
+    ctx.resume_at(T60_TENTH_END);
+}
+
+/// `22:BAB1`: the record T60 put its snapshot back into, and side A, take the snapshot's high part.
+fn t60_snapshot_to_record(ctx: &mut Ctx<'_>) {
+    if block_live_ctx(ctx)
+        && let Some(record) = t60_record(u32::from(ctx.x()))
+    {
+        let high = snapshot_high_of(ctx, ctx.peek8(record + CHARACTER));
+        set_record_high(ctx, record, high);
+        set_record_high(ctx, SIDE_A, high);
+    }
+    ctx.resume_at(T60_SNAPSHOT_TO_RECORD_END);
+}
+
+/// `22:A140`: the backup of a snapshot keeps its high part too (only when T60 backs it up: its flag not yet `$A5`).
+fn t60_snapshot_backup(ctx: &mut Ctx<'_>) {
+    let x = u32::from(ctx.x());
+    if x % 3 == 0 && x / 3 < u32::from(T60_SNAPSHOT_IDS) && ctx.peek8(T60_BACKUP_FLAGS + x) != BACKED_UP {
+        let id = (x / 3) as u8;
+        let high = snapshot_high_of(ctx, id);
+        if high != 0 || t60_area_live(ctx) {
+            make_t60_area_live(ctx);
+            ctx.write16(T60_SNAPSHOT_BACKUPS + 2 * u32::from(id), high);
+        }
+    }
+    ctx.resume_at(T60_SNAPSHOT_BACKUP);
+}
+
+/// `22:A236`: the snapshots T60 put back from their backups (flag `$A5`) take back their high parts.
+fn t60_snapshots_restored(ctx: &mut Ctx<'_>) {
+    if block_live_ctx(ctx) {
+        for id in 0..T60_SNAPSHOT_IDS {
+            if ctx.peek8(T60_BACKUP_FLAGS + 3 * u32::from(id)) == BACKED_UP {
+                let high = if t60_area_live(ctx) {
+                    ctx.peek16(T60_SNAPSHOT_BACKUPS + 2 * u32::from(id))
+                } else {
+                    0
+                };
+                set_snapshot_high(ctx, id, high);
+            }
+        }
+    }
+    ctx.resume_at(T60_SNAPSHOTS_RESTORED);
+}
+
+/// `22:A279`: the record T60 copies its character's snapshot into takes the snapshot's high part.
+fn t60_record_from_snapshot(ctx: &mut Ctx<'_>) {
+    if block_live_ctx(ctx)
+        && let Some(record) = t60_record(u32::from(ctx.y()))
+    {
+        let high = snapshot_high_of(ctx, ctx.peek8(record + CHARACTER));
+        set_record_high(ctx, record, high);
+    }
+    ctx.resume_at(T60_RECORD_FROM_SNAPSHOT);
+}
+
+/// Keeps the high part of party slot `slot` with T60's backup of its record.
+fn back_up_record_high(ctx: &mut Ctx<'_>, slot: u32) {
+    if slot < PARTY_SLOTS {
+        let high = record_high_of(ctx, party_record(slot));
+        if high != 0 || t60_area_live(ctx) {
+            make_t60_area_live(ctx);
+            ctx.write16(T60_RECORD_BACKUPS + 2 * slot, high);
+        }
+    }
+}
+
+/// `22:D55B`: T60 backed up the twelve records.
+fn t60_records_backed_up(ctx: &mut Ctx<'_>) {
+    for slot in 0..T60_PARTY_RECORDS {
+        back_up_record_high(ctx, slot);
+    }
+    ctx.resume_at(T60_RECORDS_BACKED_UP);
+}
+
+/// `22:D572`: T60 backs up the record at `$7E:0B00 + X`.
+fn t60_record_backup(ctx: &mut Ctx<'_>) {
+    if let Some(record) = t60_record(u32::from(ctx.x())) {
+        back_up_record_high(ctx, slot_of(record));
+    }
+    ctx.resume_at(T60_RECORD_BACKUP);
+}
+
+/// `22:A319`: the record T60 restores from its backup takes back the backup's high part.
+fn t60_record_restored(ctx: &mut Ctx<'_>) {
+    if block_live_ctx(ctx)
+        && let Some(record) = t60_record(u32::from(ctx.y()))
+    {
+        let slot = slot_of(record);
+        let high = if slot < PARTY_SLOTS && t60_area_live(ctx) {
+            ctx.peek16(T60_RECORD_BACKUPS + 2 * slot)
+        } else {
+            0
+        };
+        set_record_high(ctx, record, high);
+    }
+    ctx.resume_at(T60_RECORD_RESTORED);
+}
+
+/// A hook that takes the CPU in whatever widths it comes (T60's code is entered in either).
+fn patch_any(name: &str, key: u32, func: RoutineFn) -> HookEntry {
+    HookEntry { entry_m8: None, entry_x8: None, ..patch(name, key, func) }
+}
+"""),
+("""        patch("mod_fp_tie_copy", TIE_COPY_END, tie_copy),
+    ]""",
+ """        patch("mod_fp_tie_copy", TIE_COPY_END, tie_copy),
+    ]
+}
+
+/// T60's copies of the BP that the wide BP goes through (`state`): with the block live, whatever the pack (the block is the packs').
+pub(super) fn t60_hooks() -> Vec<HookEntry> {
+    vec![
+        patch_any("mod_t60_side_a_copy", T60_SIDE_A_COPY_END, t60_side_a_copy),
+        patch_any("mod_t60_snapshot_save", T60_SNAPSHOT_SAVE, t60_snapshot_save),
+        patch_any("mod_t60_tenth", T60_TENTH, t60_tenth),
+        patch_any("mod_t60_snapshot_to_record", T60_SNAPSHOT_TO_RECORD_END, t60_snapshot_to_record),
+        patch_any("mod_t60_snapshot_backup", T60_SNAPSHOT_BACKUP, t60_snapshot_backup),
+        patch_any("mod_t60_snapshots_restored", T60_SNAPSHOTS_RESTORED, t60_snapshots_restored),
+        patch_any("mod_t60_record_from_snapshot", T60_RECORD_FROM_SNAPSHOT, t60_record_from_snapshot),
+        patch_any("mod_t60_records_backed_up", T60_RECORDS_BACKED_UP, t60_records_backed_up),
+        patch_any("mod_t60_record_backup", T60_RECORD_BACKUP, t60_record_backup),
+        patch_any("mod_t60_record_restored", T60_RECORD_RESTORED, t60_record_restored),
+    ]"""),
+("const KAIOKEN: u32 = 0x7E_0C36;", "const KAIOKEN: u32 = 0x7E_0A36;"),
+])
+
+edit("crates/ssd-game/src/mods.rs", [
+("""    entries.extend(bp_kaioken::hook_entries());
+    // The chapter""",
+ """    entries.extend(bp_kaioken::hook_entries());
+    entries.extend(levels::t60_hooks());
+    // The chapter"""),
+])
+
+edit("crates/ssd-game/src/mods/bp_kaioken.rs", [
+("""/// `05:9D3D`: the store of the restore's low word""",
+ """/// T60: the boost's last add is T60's (`05:ABD8` calls `22:E3E0` and returns at `05:ABDC`), so `05:ABE3` is never reached.
+/// `22:E410`, the end of T60's add: below 9,999,999 T60's own result (the sum, at most 9,999,999), else the 40-bit sum.
+fn t60_boost_end_wrapper(ctx: &mut Ctx<'_>) {
+    let multiplier = ctx.read8(MULTIPLIER);
+    if multiplier != 0
+        && live(ctx)
+        && let Some(record) = side_at(ctx.y())
+        && let Some(high) = high_at(record)
+    {
+        let old = wide(read24(ctx, PRE_BOOST_LOW), ctx.read16(PRE_BOOST_HIGH));
+        let sum = boosted(old, multiplier);
+        let new = if old < 9_999_999 { sum.min(9_999_999) } else { sum };
+        let (low, top) = split(new);
+        write24(ctx, record + 0x07, low);
+        ctx.write16(high, top);
+    }
+    ctx.resume_at(T60_BOOST_END_KEY);
+}
+
+/// `22:E410`: the end of T60's add of the boost (`SEP #$20`, then `RTL`).
+const T60_BOOST_END_KEY: u32 = 0x22_E410;
+
+/// `05:9D3D`: the store of the restore's low word"""),
+("""        patch("mod_kaioken_boost_end", BOOST_END_KEY, boost_end_wrapper),""",
+ """        patch("mod_kaioken_boost_end", BOOST_END_KEY, boost_end_wrapper),
+        patch("mod_t60_kaioken_boost_end", T60_BOOST_END_KEY, t60_boost_end_wrapper),"""),
+])
+
+edit("crates/ssd-game/src/mods/features.rs", [
+("let kaioken_on = ctx.peek8(0x7E_0C36) & 0x80 != 0;", "let kaioken_on = ctx.peek8(0x7E_0A36) & 0x80 != 0;"),
+])
+edit("crates/ssd-game/src/mods/party_boosts.rs", [
+("const KAIOKEN: u32 = 0x7E_0C36;", "const KAIOKEN: u32 = 0x7E_0A36;"),
+])
+edit("crates/ssd-game/src/mods/triggers.rs", [
+("const PARTY_SLOTS: u32 = 9;", "const PARTY_SLOTS: u32 = 12;"),
+])
+edit("crates/ssd-hd/src/art.rs", [
+("const KAIOKEN_STATE: usize = 0x0C36;", "const KAIOKEN_STATE: usize = 0x0A36;"),
+("const PARTY_SLOTS: usize = 9;", "const PARTY_SLOTS: usize = 12;"),
+])
+edit("crates/ssd-app/src/voice.rs", [
+("const RECORDS: usize = 9;", "const RECORDS: usize = 12;"),
+])
+edit("crates/ssd-game/src/menu.rs", [
+("const RECORDS: u32 = 9;", "const RECORDS: u32 = 12;"),
+])
+edit("crates/ssd-game/src/menu/order.rs", [
+("const RECORDS: u32 = 9;", "const RECORDS: u32 = 12;"),
+])
+edit("crates/ssd-game/src/menu/driver.rs", [
+("const PARTY_ROWS: u8 = 9;", "const PARTY_ROWS: u8 = 12;"),
+])
+# HD 狀態頁：九列，隊伍超過九人時隨游標捲動；人數顯示「n/12」。
+edit("crates/ssd-menus/src/screens/status.rs", [
+("pub const SLOTS: usize = 9;",
+ "pub const SLOTS: usize = 9;\n/// T60: the party records (twelve); a party of more than [`SLOTS`] scrolls with the cursor.\npub const RECORDS: usize = 12;"),
+("""    let count = format!("{}/{SLOTS}", view.members.len().min(SLOTS));""",
+ """    let count = format!("{}/{RECORDS}", view.members.len().min(RECORDS));
+    let first = view.cursor.saturating_sub(SLOTS - 1).min(view.members.len().saturating_sub(SLOTS));"""),
+("""    for slot in 0..SLOTS {
+        let top = 113.0 + ROW * slot as f32;""",
+ """    for row in 0..SLOTS {
+        let slot = first + row;
+        let top = 113.0 + ROW * row as f32;"""),
 ])
 
 print("patch OK")
