@@ -1573,4 +1573,15 @@ fn auto_keys(state: &mut WindowState, machine: &Machine) {
 /// Ends a window frame: the sound of its frames goes to the device (`send`), then its picture is drawn (`draw`)."""),
 ])
 
+# ---- 第十七輪（T60）g：診斷用 SSD_AUTOKEYS 補充：重播放完即結束重播，之後的視窗如同一般遊玩（遊戲速度等會生效）----
+edit("crates/ssd-app/src/app.rs", [
+("""    auto_keys(state, machine);
+""",
+ """    if std::env::var_os("SSD_AUTOKEYS").is_some() && session.playback_over(machine) {
+        stop_playback(state, session);
+    }
+    auto_keys(state, machine);
+"""),
+])
+
 print("patch OK")
