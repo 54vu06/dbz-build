@@ -1757,4 +1757,17 @@ fn auto_pad(machine: &Machine, session: &Session) -> Option<Joypad> {
 /// Ends a window frame: the sound of its frames goes to the device (`send`), then its picture is drawn (`draw`)."""),
 ])
 
+# ---- 第十七輪（T60）o：診斷用 SSD_TEMPO_FORCE＝「幀數,畫面更新數」：重播結束後強制套用該速度（只供畫面測試）----
+edit("crates/ssd-app/src/app.rs", [
+("""    let replay_active = replay_active && std::env::var_os("SSD_TEMPO_REPLAY").is_none();
+    battle_tempo.filter(|_| multiplier == 1 && !replay_active)""",
+ """    let replay_active = replay_active && std::env::var_os("SSD_TEMPO_REPLAY").is_none();
+    let forced = std::env::var("SSD_TEMPO_FORCE").ok().and_then(|spec| {
+        let (frames, refreshes) = spec.split_once(',')?;
+        Some((frames.trim().parse().ok()?, refreshes.trim().parse().ok()?))
+    });
+    let battle_tempo = if replay_active { battle_tempo } else { forced.or(battle_tempo) };
+    battle_tempo.filter(|_| multiplier == 1 && !replay_active)"""),
+])
+
 print("patch OK")
