@@ -1770,4 +1770,16 @@ edit("crates/ssd-app/src/app.rs", [
     battle_tempo.filter(|_| multiplier == 1 && !replay_active)"""),
 ])
 
+# ---- 第十七輪（T60）p：診斷用 SSD_READ_SETTINGS：不寫檔的執行（重播等）也讀取本機設定與存檔欄選項檔（只供測試）----
+edit("crates/ssd-app/src/options.rs", [
+("""pub fn read_slots() -> anyhow::Result<SlotOptions> {
+    if !paths::persists() {""",
+ """pub fn read_slots() -> anyhow::Result<SlotOptions> {
+    if !paths::persists() && std::env::var_os("SSD_READ_SETTINGS").is_none() {"""),
+("""pub fn read_settings() -> anyhow::Result<Values> {
+    if !paths::persists() {""",
+ """pub fn read_settings() -> anyhow::Result<Values> {
+    if !paths::persists() && std::env::var_os("SSD_READ_SETTINGS").is_none() {"""),
+])
+
 print("patch OK")
