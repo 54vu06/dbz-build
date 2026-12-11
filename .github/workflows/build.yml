@@ -4,7 +4,7 @@ on:
     inputs:
       ref:
         description: 上游標籤
-        default: v1.0.1-windows
+        default: v1.1
 jobs:
   build:
     runs-on: windows-latest

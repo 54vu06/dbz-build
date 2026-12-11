@@ -5,7 +5,7 @@ on:
     inputs:
       ref:
         description: 上游 lming888/DBZ-SSD-zhTW 的 tag 或分支
-        default: v1.0.1-windows
+        default: v1.1
       patch:
         description: 是否套用 patch/apply.py（yes/no）
         default: "no"
