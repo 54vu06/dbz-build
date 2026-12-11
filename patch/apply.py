@@ -719,13 +719,35 @@ fn t60_bp_restore(ctx: &mut Ctx<'_>) {
     ctx.resume_at(T60_BP_RESTORE_END);
 }
 
+/// `06:E930`: the `PLY` after the map set-up's copy (`06:E8EE`, at every load of a save and at the end of every battle) stored
+/// byte `$0E` of the member's level row into the record, the row read at the record's level byte. Past the game's cap that row
+/// is not the character's (the table ends at the cap, and a level above 99 reads row 99): with the level cap, a character with a
+/// table past his cap gets byte `$0E` of the extended curve at his level, as the level-up gives it.
+const TIE_COPY_END: u32 = 0x06_E930;
+
+fn tie_copy(ctx: &mut Ctx<'_>) {
+    let offset = u32::from(ctx.x());
+    if level_cap(ctx).is_some() && offset < 0x20 * PARTY_SLOTS && offset % 0x20 == 0 {
+        let record = party_record(0) + offset;
+        let id = ctx.peek8(record + CHARACTER);
+        if has_table(id) {
+            let level = effective_level(ctx, record);
+            if level > u16::from(game_cap(ctx, id)) {
+                let row = row_at(ctx, id, level);
+                ctx.write8(record + BYTE_0E, row.byte_0e);
+            }
+        }
+    }
+    ctx.resume_at(TIE_COPY_END);
+}
+
 /// One row of a character's table at a level:"""),
 ("    (id < WITH_TABLE).then_some((record, id))", "    has_table(id).then_some((record, id))"),
 ("    if id >= WITH_TABLE {\n        ctx.resume_at(GIFT_KEY);", "    if !has_table(id) {\n        ctx.resume_at(GIFT_KEY);"),
 ("    id < WITH_TABLE\n        && effective_level(ctx, record) >= u16::from(ctx.peek8(GAME_CAPS + u32::from(id)))",
  "    has_table(id)\n        && effective_level(ctx, record) >= u16::from(game_cap(ctx, id))"),
 ("        patch(\"mod_fp_porunga_wish\", WISH_KEY, wish_step),",
- "        patch(\"mod_fp_porunga_wish\", WISH_KEY, wish_step),\n        patch(\"mod_fp_t60_bp_restore\", T60_BP_RESTORE_END, t60_bp_restore),"),
+ "        patch(\"mod_fp_porunga_wish\", WISH_KEY, wish_step),\n        patch(\"mod_fp_t60_bp_restore\", T60_BP_RESTORE_END, t60_bp_restore),\n        patch(\"mod_fp_tie_copy\", TIE_COPY_END, tie_copy),"),
 ])
 edit_all(LEVELS, "ctx.peek8(GAME_CAPS + u32::from(id))", "game_cap(ctx, id)", 2)
 edit_all(LEVELS, "id < CHARACTERS", "has_level_slot(id)", 4)
