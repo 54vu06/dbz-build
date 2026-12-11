@@ -565,4 +565,178 @@ edit("crates/ssd-oracle/src/replay.rs", [
         if rom_crc32 != self.rom_crc32 && ssd_rom::crc32(&image) != tag.image_crc32 {"""),
 ])
 
+# ---- 第十四輪（T60）：自由成長的等級上限也套用在弗力札（13）與基紐（14）----
+# 上游只讓有等級表的 0-7 號突破原上限；T60 的兩人成長表在 $23:8400/$23:8700，上限表在 03:FE30。
+# - 等級表／上限：13、14 讀 T60 的位置；升級、提升、波倫加等掛點都把兩人當成有等級表的角色。
+# - 寬等級與 EXP 高位元組（狀態區只有 12 格）：兩人借用 8、9 號（沒有等級的角色，從不寫入）那兩格，
+#   存檔附檔格式不變；BP 快照高位放在區塊 +3A/+3C（未用、不存檔，快照只在戰鬥前後用）。
+# - T60 的「BP 還原」（23:8C00，戰鬥結束時）把 BP 設成累計表[min(等級,48)]：超過 48 級時改用延伸曲線的
+#   累計值（同時寫隊員記錄、快照與名冊），HP／KI 上限同理。
+STATE = "crates/ssd-game/src/mods/state.rs"
+LEVELS = "crates/ssd-game/src/mods/levels.rs"
+
+def edit_all(rel, old, new, count):
+    p = root / rel
+    s = p.read_text(encoding="utf-8")
+    if s.count(old) != count:
+        sys.exit(f"[patch 失敗] {rel} 預期 {count} 處：\n{old[:80]}（實際 {s.count(old)}）")
+    p.write_text(s.replace(old, new), encoding="utf-8", newline="")
+
+edit(STATE, [
+("""pub fn wide_level_at(id: u8) -> u32 {
+    LEVELS_AT + 2 * u32::from(id)
+}
+#[must_use]
+pub fn exp_high_at(id: u8) -> u32 {
+    LEVELS_AT + 2 * u32::from(CHARACTERS) + u32::from(id)
+}""",
+"""pub fn wide_level_at(id: u8) -> u32 {
+    LEVELS_AT + 2 * u32::from(level_slot(id).unwrap_or(id))
+}
+#[must_use]
+pub fn exp_high_at(id: u8) -> u32 {
+    LEVELS_AT + 2 * u32::from(CHARACTERS) + u32::from(level_slot(id).unwrap_or(id))
+}
+
+/// T60: Frieza (13) and Ginyu (14) level past their cap too. The state keeps twelve wide levels; the two take the slots of
+/// characters 8 and 9, who have no level table (nothing writes theirs), so the sidecar keeps its layout.
+#[must_use]
+pub fn level_slot(id: u8) -> Option<u8> {
+    match id {
+        13 => Some(8),
+        14 => Some(9),
+        8 | 9 => None,
+        id if id < CHARACTERS => Some(id),
+        _ => None,
+    }
+}
+
+/// Whether character `id` has a wide level and an EXP high byte in the state.
+#[must_use]
+pub fn has_level_slot(id: u8) -> bool {
+    level_slot(id).is_some()
+}"""),
+("    (id < CHARACTERS).then_some(SNAPSHOT_HIGH + 2 * usize::from(id))",
+ "    (id < CHARACTERS || id == 13 || id == 14).then_some(SNAPSHOT_HIGH + 2 * usize::from(id))"),
+("""    if id < CHARACTERS && levels_live(wram) {
+        let at = at(wide_level_at(id));""",
+ """    if has_level_slot(id) && levels_live(wram) {
+        let at = at(wide_level_at(id));"""),
+("    if id < CHARACTERS && levels_live(wram) { wram[at(exp_high_at(id))] } else { 0 }",
+ "    if has_level_slot(id) && levels_live(wram) { wram[at(exp_high_at(id))] } else { 0 }"),
+])
+
+edit(LEVELS, [
+("""use super::state::{
+    BLOCK, CHARACTERS, LEVELS_MARK,""",
+ """use super::state::{
+    BLOCK, LEVELS_MARK,"""),
+("""    SCRATCH_END, exp_high_at, level_agreeing, party_record, snapshot_at, snapshot_high,
+    wide_level_at,
+};""",
+ """    SCRATCH_END, exp_high_at, has_level_slot, level_agreeing, party_record, snapshot_at,
+    snapshot_high, wide_level_at,
+};"""),
+("""    let pointer = ctx.peek16(LEVEL_POINTERS + 2 * u32::from(id));
+    let at = 0x02_0000 | u32::from(pointer);""",
+ """    let at = match id {
+        T60_FRIEZA => T60_FRIEZA_ROWS,
+        T60_GINYU => T60_GINYU_ROWS,
+        _ => 0x02_0000 | u32::from(ctx.peek16(LEVEL_POINTERS + 2 * u32::from(id))),
+    };"""),
+("/// One row of a character's table at a level:",
+ """/// T60: Frieza and Ginyu have level tables of 48 rows in bank 23, and caps in T60's own cap table.
+const T60_FRIEZA: u8 = 13;
+const T60_GINYU: u8 = 14;
+const T60_FRIEZA_ROWS: u32 = 0x23_8400;
+const T60_GINYU_ROWS: u32 = 0x23_8700;
+const T60_CAPS: u32 = 0x03_FE30;
+/// `23:8C8C`: the end of T60's BP restore (`23:8C00`, run once at the end of a fight), which sets the BP of Frieza (units
+/// `$35` to `$38`) and Ginyu (unit `$31`) to its table of totals at `min(level, 48)`, in the record, the snapshot and the roster.
+const T60_BP_RESTORE_END: u32 = 0x23_8C8C;
+
+/// Whether character `id` has a level table: Goku to Vegeta, and T60's Frieza and Ginyu.
+fn has_table(id: u8) -> bool {
+    id < WITH_TABLE || id == T60_FRIEZA || id == T60_GINYU
+}
+
+/// The game's cap of character `id` (47 or 48), T60's table for Frieza and Ginyu (48 when it does not hold a level).
+fn game_cap(ctx: &Ctx<'_>, id: u8) -> u8 {
+    if id == T60_FRIEZA || id == T60_GINYU {
+        let cap = ctx.peek8(T60_CAPS + u32::from(id));
+        return if (1..=48).contains(&cap) { cap } else { 48 };
+    }
+    ctx.peek8(u32::from(id) + GAME_CAPS)
+}
+
+/// `23:8C8C`: with the level cap, a Frieza or Ginyu past the game's cap gets the BP, maximum HP and maximum KI of the extended
+/// curve at his level (T60's restore stopped at the row of 48), in the record, the snapshot (and its high part) and the roster;
+/// HP and KI above the new maxima come down to them. Then T60's code ends as before.
+fn t60_bp_restore(ctx: &mut Ctx<'_>) {
+    if level_cap(ctx).is_some() {
+        for slot in 0..PARTY_SLOTS {
+            let record = party_record(slot);
+            if ctx.peek8(record + FLAGS) == 0 {
+                continue;
+            }
+            let id = ctx.peek8(record + CHARACTER);
+            let unit = ctx.peek8(record + 1);
+            let roster = match id {
+                T60_FRIEZA if (0x35..=0x38).contains(&unit) => 0x7E_29A0,
+                T60_GINYU if unit == 0x31 => 0x7E_29C0,
+                _ => continue,
+            };
+            let level = effective_level(ctx, record);
+            if level <= u16::from(game_cap(ctx, id)) {
+                continue;
+            }
+            let point = anchor(ctx, id).at(level);
+            set_bp(ctx, record, point.bp);
+            let (low, high) = super::state::split(point.bp);
+            write24(ctx, snapshot_at(id), low);
+            write24(ctx, roster + BP, low);
+            if let Some(high_at) = snapshot_high(id) {
+                if high != 0 {
+                    make_block_live(ctx);
+                }
+                if block_live_ctx(ctx) {
+                    ctx.write16(BLOCK + high_at as u32, high);
+                }
+            }
+            let max_ki = point.ki.min(HP_KI_MAX) as u16;
+            for base in [record, roster] {
+                ctx.write16(base + MAX_HP, point.max_hp);
+                ctx.write16(base + MAX_KI, max_ki);
+                if ctx.peek16(base + HP) > point.max_hp {
+                    ctx.write16(base + HP, point.max_hp);
+                }
+                if ctx.peek16(base + KI) > max_ki {
+                    ctx.write16(base + KI, max_ki);
+                }
+            }
+        }
+    }
+    ctx.resume_at(T60_BP_RESTORE_END);
+}
+
+/// One row of a character's table at a level:"""),
+("    (id < WITH_TABLE).then_some((record, id))", "    has_table(id).then_some((record, id))"),
+("    if id >= WITH_TABLE {\n        ctx.resume_at(GIFT_KEY);", "    if !has_table(id) {\n        ctx.resume_at(GIFT_KEY);"),
+("    id < WITH_TABLE\n        && effective_level(ctx, record) >= u16::from(ctx.peek8(GAME_CAPS + u32::from(id)))",
+ "    has_table(id)\n        && effective_level(ctx, record) >= u16::from(game_cap(ctx, id))"),
+("        patch(\"mod_fp_porunga_wish\", WISH_KEY, wish_step),",
+ "        patch(\"mod_fp_porunga_wish\", WISH_KEY, wish_step),\n        patch(\"mod_fp_t60_bp_restore\", T60_BP_RESTORE_END, t60_bp_restore),"),
+])
+edit_all(LEVELS, "ctx.peek8(GAME_CAPS + u32::from(id))", "game_cap(ctx, id)", 2)
+edit_all(LEVELS, "id < CHARACTERS", "has_level_slot(id)", 4)
+
+# 存檔選單的摘要：隊長的寬等級依同樣的格位對照讀
+edit("crates/ssd-game/src/menu/save.rs", [
+("""                .and_then(|levels| levels.get(2 * usize::from(leader)..2 * usize::from(leader) + 2))""",
+ """                .and_then(|levels| {
+                    let slot = usize::from(crate::mods::state::level_slot(leader)?);
+                    levels.get(2 * slot..2 * slot + 2)
+                })"""),
+])
+
 print("patch OK")
