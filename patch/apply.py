@@ -1724,4 +1724,37 @@ edit("crates/ssd-app/src/app.rs", [
     battle_tempo.filter(|_| multiplier == 1 && !replay_active)"""),
 ])
 
+# ---- 第十七輪（T60）n：診斷用 SSD_AUTOPAD＝「起始幀:按鍵檔」：重播結束後，由檔案（逗號分隔的按鍵位元）依幀提供手把輸入 ----
+edit("crates/ssd-app/src/app.rs", [
+("""    auto_keys(state, machine);
+""",
+ """    auto_keys(state, machine);
+    let pad = auto_pad(machine, session).unwrap_or(pad);
+"""),
+("""/// Ends a window frame: the sound of its frames goes to the device (`send`), then its picture is drawn (`draw`).""",
+ """/// The joypad `SSD_AUTOPAD` ("frame:file", the file's comma-separated button bits one per frame from that frame)
+/// holds for the frame about to run, once no replay plays (diagnostics only).
+fn auto_pad(machine: &Machine, session: &Session) -> Option<Joypad> {
+    use std::sync::OnceLock;
+    static PADS: OnceLock<Option<(u64, Vec<u16>)>> = OnceLock::new();
+    let (start, bits) = PADS
+        .get_or_init(|| {
+            let spec = std::env::var("SSD_AUTOPAD").ok()?;
+            let (start, path) = spec.split_once(':')?;
+            let text = std::fs::read_to_string(path).ok()?;
+            let bits = text.split(',').filter_map(|x| x.trim().parse::<u16>().ok()).collect();
+            Some((start.parse().ok()?, bits))
+        })
+        .as_ref()?;
+    if session.is_playing() {
+        return None;
+    }
+    let at = machine.frame_count().checked_sub(*start)?;
+    let bits = *bits.get(usize::try_from(at).ok()?)?;
+    Some(ssd_oracle::joypad_from_bits(bits))
+}
+
+/// Ends a window frame: the sound of its frames goes to the device (`send`), then its picture is drawn (`draw`)."""),
+])
+
 print("patch OK")
