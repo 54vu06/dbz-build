@@ -1691,4 +1691,30 @@ edit("crates/ssd-app/src/app.rs", [
             }"""),
 ])
 
+# ---- 第十七輪（T60）l：遊戲速度大於 ×1 時，同一視窗幀中不顯示的幀不記錄繪圖紀錄（與快轉相同），聲音照常每幀處理 ----
+edit("crates/ssd-app/src/app.rs", [
+("""    state.fast_forward = fast_forward;
+    let logging = state.hd.is_some() || machine.line_log_enabled();""",
+ """    state.fast_forward = fast_forward;
+    // The game speed's frames not shown leave no render log either (a fast-forward's do not): the picture is drawn
+    // from the frame shown, and each frame's sound is still made
+    let thin = frames > 1
+        && state.whole_frames
+        && !fast_forward
+        && !state.step_once
+        && machine.breakpoints().is_empty()
+        && !state.hd.as_ref().is_some_and(hd::Hd::busy);
+    let logging = state.hd.is_some() || machine.line_log_enabled();"""),
+("""        if fast_forward {
+            machine.set_line_log(logging && shown);
+            machine.set_audio_resampling(n == 0 || every_sound);
+        }""",
+ """        if fast_forward {
+            machine.set_line_log(logging && shown);
+            machine.set_audio_resampling(n == 0 || every_sound);
+        } else if thin {
+            machine.set_line_log(logging && shown);
+        }"""),
+])
+
 print("patch OK")
