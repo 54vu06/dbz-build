@@ -2237,4 +2237,66 @@ edit("crates/ssd-app/src/app.rs", [
 const HD_BURST_BUDGET: std::time::Duration = std::time::Duration::from_millis(8);"""),
 ])
 
+# ---- 第十七輪（T60）za：紀錄檔每 5 秒寫一行視窗節奏（視窗幀數、遊戲幀數、每個視窗幀的計算／送出畫面／等待時間的平均與最大）----
+# 筆電紀錄顯示有時整段只有每秒約 24 個視窗幀、卻沒有任何單幀超過 100 ms：要知道時間花在哪（送出畫面、等待、或其他）。
+edit("crates/ssd-app/src/app.rs", [
+("""        pacer.wait(multiplier, requested, env.verify.is_some());
+    }
+    Ok(())
+}""",
+ """        let waiting = Instant::now();
+        pacer.wait(multiplier, requested, env.verify.is_some());
+        pacing_note(cost.total, stages.frames(), present, waiting.elapsed(), frames_run);
+    }
+    Ok(())
+}
+
+/// The pacing of the window, summed up in the log every 5 s: window frames, game frames, and for a window frame the
+/// time of its work (the game's frames and its picture), of the present, of the pacer's wait, average and most.
+fn pacing_note(total: Duration, work: Duration, present: Duration, wait: Duration, run: u32) {
+    use std::sync::Mutex;
+    #[derive(Default)]
+    struct Acc {
+        since: Option<Instant>,
+        windows: u32,
+        frames: u32,
+        sums: [f64; 4],
+        most: [f64; 4],
+    }
+    static ACC: Mutex<Option<Acc>> = Mutex::new(None);
+    let Ok(mut guard) = ACC.lock() else { return };
+    let acc = guard.get_or_insert_with(Acc::default);
+    let since = *acc.since.get_or_insert_with(Instant::now);
+    acc.windows += 1;
+    acc.frames += run;
+    let parts = [work, present, total.saturating_sub(work + present), wait];
+    for (index, part) in parts.iter().enumerate() {
+        let part = part.as_secs_f64() * 1000.0;
+        acc.sums[index] += part;
+        acc.most[index] = acc.most[index].max(part);
+    }
+    let wall = since.elapsed().as_secs_f64();
+    if wall >= 5.0 {
+        let n = f64::from(acc.windows.max(1));
+        log::info!(
+            "pacing: {} window frames ({:.1}/s), {} game frames ({:.1}/s) in {:.1} s; a window frame: work {:.1} (most {:.1}), present {:.1} (most {:.1}), rest {:.1} (most {:.1}), wait {:.1} (most {:.1}) ms",
+            acc.windows,
+            f64::from(acc.windows) / wall,
+            acc.frames,
+            f64::from(acc.frames) / wall,
+            wall,
+            acc.sums[0] / n,
+            acc.most[0],
+            acc.sums[1] / n,
+            acc.most[1],
+            acc.sums[2] / n,
+            acc.most[2],
+            acc.sums[3] / n,
+            acc.most[3],
+        );
+        *guard = None;
+    }
+}"""),
+])
+
 print("patch OK")
