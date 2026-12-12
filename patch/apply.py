@@ -2333,4 +2333,135 @@ fn menu_covers(state: &WindowState) -> bool {
 /// Whether the picture of the frame just run is drawn while the next window frame runs and shown then (Latency"""),
 ])
 
+# ---- zc：選單「速度」改成「遊戲速度」六段（0.5、1、1.5、2、2.5、3；2026-12-12 使用者指定），訊息固定普通速度 ----
+# ROM（fix_speedmenu.py）：原版畫面 9 開啟時游標取 7F:F2F4，按 A 把「游標|$80」寫進 7F:F2F4，訊息速度固定 2。
+# 引擎：每幀把遊戲速度選項寫到 7F:F2F4；看到 bit7 就改選項。HD 的「速度」畫面改成六段，不再預覽訊息。
+for rel in ("translations/zh-tw/zh-tw.tsv", "translations/zh-hk/zh-hk.tsv"):
+    q = root / rel
+    t = q.read_text(encoding="utf-8")
+    BS = chr(92)
+    old = "block:0x04	訊息速度" + BS + "n快　　　　慢" + BS + "n１　２　３　４　５	"
+    assert old in t, rel
+    t = t.replace(old, "block:0x04	遊戲速度" + BS + "n慢　　　　　快" + BS + "n0.5  1  1.5   2 2.5  3	")
+    q.write_text(t, encoding="utf-8", newline="")
+for rel in ("translations/zh-tw/ui-zh-tw.tsv", "translations/zh-hk/ui-zh-hk.tsv"):
+    q = root / rel
+    t = q.read_text(encoding="utf-8")
+    if "\nGame speed\t" not in t:
+        t = t.rstrip("\n") + "\nGame speed\t遊戲速度\n" \
+            "The speed of the whole game, 0.5 to 3 times. Messages are written at Normal speed. Also in Options > Gameplay.\t" \
+            "整個遊戲的速度，0.5 到 3 倍；訊息以普通速度顯示。與「選項 > 遊玩」的遊戲速度是同一個設定。\n"
+        q.write_text(t, encoding="utf-8", newline="")
+edit("crates/ssd-menus/src/screens/text.rs", [
+("""/// The speeds the original offers.
+pub const SPEEDS: u8 = 5;
+/// The speed the game starts with (the middle one).
+pub const DEFAULT_SPEED: u8 = 2;""",
+ """/// The game speeds offered (the Gameplay page's Game speed: 0.5x to 3x).
+pub const SPEEDS: u8 = 6;
+/// The speed the game starts with (1x).
+pub const DEFAULT_SPEED: u8 = 1;
+/// The labels of the speeds, left (slow) to right (fast).
+const SPEED_LABELS: [&str; 6] = ["0.5", "1", "1.5", "2", "2.5", "3"];"""),
+("""const BAR_LEFT: f32 = 328.0;
+const BAR_STEP: f32 = 126.0;
+const BAR_WIDTH: f32 = 120.0;""",
+ """const BAR_LEFT: f32 = 328.0;
+const BAR_STEP: f32 = 105.0;
+const BAR_WIDTH: f32 = 99.0;"""),
+("""    list.text(LEFT, 129.0, "Text speed", LARGE_TEXT, palette::BLACK, Align::Left);""",
+ """    list.text(LEFT, 129.0, "Game speed", LARGE_TEXT, palette::BLACK, Align::Left);"""),
+("""    speeds(&mut list, view.speed);
+    preview(&mut list, *view);
+    list.push(Op::Window { rect: HELP_WINDOW });
+    list.text(
+        LEFT,
+        557.0,
+        "How fast messages are written. Also in Options > Gameplay.",""",
+ """    speeds(&mut list, view.speed);
+    list.push(Op::Window { rect: HELP_WINDOW });
+    list.text(
+        LEFT,
+        557.0,
+        "The speed of the whole game, 0.5 to 3 times. Messages are written at Normal speed. Also in Options > Gameplay.","""),
+("""        list.text(centre, 278.0, &(index + 1).to_string(), NUMBER_TEXT, colour, Align::Centre);
+    }
+    let last = BAR_LEFT + BAR_STEP * f32::from(SPEEDS - 1) + BAR_WIDTH;
+    list.text(BAR_LEFT, 316.0, "Fast", SMALL_TEXT, palette::DARK_RED, Align::Left);
+    let middle = BAR_LEFT + BAR_STEP * f32::from(DEFAULT_SPEED) + BAR_WIDTH / 2.0;
+    list.text(middle, 316.0, "Default", SMALL_TEXT, palette::DARK_RED, Align::Centre);
+    list.text(last, 316.0, "Slow", SMALL_TEXT, palette::DARK_RED, Align::Right);
+}""",
+ """        list.text(centre, 278.0, SPEED_LABELS[usize::from(index)], NUMBER_TEXT, colour, Align::Centre);
+    }
+    let last = BAR_LEFT + BAR_STEP * f32::from(SPEEDS - 1) + BAR_WIDTH;
+    list.text(BAR_LEFT, 316.0, "Slow", SMALL_TEXT, palette::DARK_RED, Align::Left);
+    list.text(last, 316.0, "Fast", SMALL_TEXT, palette::DARK_RED, Align::Right);
+}"""),
+("""/// The preview: the sample line written so far,""",
+ """#[allow(dead_code)]
+/// The preview: the sample line written so far,"""),
+])
+edit("crates/ssd-game/src/menu/text.rs", [
+("""const SPEEDS: u8 = 5;""", """const SPEEDS: u8 = 6;"""),
+])
+edit("crates/ssd-game/src/menu/driver.rs", [
+("""            Action::Choose(Entry::Text) => self.nav.open_text(probe.text_speed()),""",
+ """            Action::Choose(Entry::Text) => {
+                let speed = self.options.game.get(ssd_menus::options::gameplay::GAME_SPEED);
+                let speed = speed.and_then(|speed| u8::try_from(speed).ok());
+                self.nav.open_text(speed.unwrap_or(ssd_menus::options::gameplay::GAME_SPEED_DEFAULT));
+            }"""),
+("""        events.append(&mut self.cheat_events);
+        if self.cheats_installed {""",
+ """        events.append(&mut self.cheat_events);
+        events.extend(self.speed_menu_sync(wram));
+        if self.cheats_installed {"""),
+("""    /// The HD Save screen's slots, as the cartridge `sram` has them now""",
+ """    /// The original's Speed screen (Rush ROM, `fix_speedmenu.py`): `7F:F2F4` holds the game speed for the screen's
+    /// cursor; a choice there comes back with bit 7 set and becomes the Game speed option. `7F:F2F5` is 1 while a plan
+    /// presses behind the curtain: the ROM's effect queue drops the cursor's sounds of those presses.
+    fn speed_menu_sync(&mut self, wram: &[u8]) -> Vec<HostEvent> {
+        use ssd_menus::options::gameplay::{GAME_SPEED, GAME_SPEED_CHOICES, GAME_SPEED_DEFAULT};
+        const BYTE: u32 = 0x7F_F2F4;
+        const MUTE: u32 = 0x7F_F2F5;
+        let mut events = Vec::new();
+        let at = (BYTE - 0x7E_0000) as usize;
+        let last = i64::try_from(GAME_SPEED_CHOICES.len()).unwrap_or(6) - 1;
+        let current =
+            self.options.game.get(GAME_SPEED).unwrap_or(i64::from(GAME_SPEED_DEFAULT)).clamp(0, last);
+        if let Some(&byte) = wram.get(at) {
+            if byte & 0x80 != 0 {
+                let chosen = i64::from(byte & 0x7F).min(last);
+                self.options.game.set(GAME_SPEED, chosen);
+                events.push(HostEvent::Wram { address: BYTE, bytes: vec![chosen as u8] });
+            } else if i64::from(byte) != current {
+                events.push(HostEvent::Wram { address: BYTE, bytes: vec![current as u8] });
+            }
+        }
+        let mute = u8::from(self.running.as_ref().is_some_and(|running| {
+            !(self.curtain == Curtain::Lifted && running.pace_when_lifted)
+        }));
+        if wram.get(at + 1).is_some_and(|&now| now != mute) {
+            events.push(HostEvent::Wram { address: MUTE, bytes: vec![mute] });
+        }
+        events
+    }
+
+    /// The HD Save screen's slots, as the cartridge `sram` has them now"""),
+])
+
+# ---- zd：HD 選單幕後代按的幀（幕已拉起、計畫在跑）畫面不會顯示：PPU 不合成像素、不記錄繪圖紀錄，模擬快很多 ----
+# 筆電紀錄：選單計畫的幀每幀約 6 ms（一般遊玩約 2.8 ms），8 ms 預算下一個視窗幀只跑得完 1～2 幀，開選單變慢。
+edit("crates/ssd-app/src/app.rs", [
+("""        let driven = Instant::now();
+        let stopped = if n == 0 || every_sound {""",
+ """        if state.hd.as_ref().is_some_and(|hd| hd.busy() && hd.driver().curtain() == Curtain::Up) {
+            machine.set_compose_pixels(false);
+            machine.set_line_log(false);
+        }
+        let driven = Instant::now();
+        let stopped = if n == 0 || every_sound {"""),
+])
+
 print("patch OK")
