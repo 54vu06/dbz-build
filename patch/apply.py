@@ -2501,19 +2501,19 @@ fn stage_note(stages: &Stages) {
 /// The pacing of the window, summed up in the log every 5 s"""),
 ])
 
-# ---- zf：選單代按的連發（同一個視窗幀內的第 2 輪起）不送聲音（佇列快見底＜33 ms 時例外）：聲音佇列不再越積越長（筆電紀錄：佇列 200 ms＝音樂延遲） ----
+# ---- zf：選單代按的連發（同一個視窗幀內的第 2 輪起）不送聲音（裝置佇列即時值＜40 ms 時例外）：聲音佇列不再越積越長（筆電紀錄：佇列 200 ms＝音樂延遲） ----
 edit("crates/ssd-app/src/app.rs", [
 ("""        frames_run += run_frames(state, machine, session, symbols, pad, audio, frames)?;
         // (the frames of a menu's press, behind its curtain, run from where the first left off)""",
  """        // (only the first round's sound is heard: the rounds after it run ahead of the clock, and their sound would
         // pile up in the device's queue, the music falling behind the picture by as much)
-        // (a round after the first is heard only while the queue, at the last flush, is about to run dry (under
-        // LOW_MS): a queue merely short of its target is the normal state of a slow machine, and hearing the rounds then
-        // plays the music behind the curtain fast, as the laptop's recording of the field menu has it)
-        let room = (LOW_MS - audio.health().0) / (16.7 * frames.max(1) as f32);
+        // (a round after the first is heard only while the sound the device holds now, with the samples of this window
+        // frame, is about to run out (under LOW_MS): a queue merely short of its target is the normal state of a slow
+        // machine, and hearing the rounds then plays the music behind the curtain fast, as the laptop's recording of the
+        // field menu has it; a long window frame at a game speed still gets the sound of its time)
         let mut quiet = NullAudio;
         let sink: &mut dyn AudioSink =
-            if round == 0 || (round as f32) < room { &mut *audio } else { &mut quiet };
+            if round == 0 || audio.live_ms() < LOW_MS { &mut *audio } else { &mut quiet };
         frames_run += run_frames(state, machine, session, symbols, pad, sink, frames)?;
         // (the frames of a menu's press, behind its curtain, run from where the first left off)"""),
 ])
@@ -2521,7 +2521,21 @@ edit("crates/ssd-app/src/app.rs", [
 ("const HD_BURST: u32 = 64;", """const HD_BURST: u32 = 64;
 /// The sound queue under which a burst's rounds after the first are heard (see [`HD_BURST`]): two frames of sound, the
 /// queue about to run dry.
-const LOW_MS: f32 = 33.0;"""),
+const LOW_MS: f32 = 40.0;"""),
+])
+edit("crates/ssd-app/src/audio.rs", [
+("""    /// Sets the volume and the output the samples are shaped by from now on.""",
+ """    /// The sound the device holds now and the samples of this window frame not yet sent, in milliseconds.
+    pub(crate) fn live_ms(&self) -> f32 {
+        let queued = self
+            .playback
+            .as_ref()
+            .and_then(|playback| playback.stream.queued_bytes().ok())
+            .map_or(0, |q| q.max(0) as usize);
+        ms_of(queued + self.pending.len() * 4)
+    }
+
+    /// Sets the volume and the output the samples are shaped by from now on."""),
 ])
 
 # ---- zg：慢視窗幀的門檻 100 ms → 33 ms（兩個 60 Hz 畫格）：筆電的頓挫是 40～60 ms 的單幀，紀錄要寫出它們的分項 ----
