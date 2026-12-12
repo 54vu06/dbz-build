@@ -2299,4 +2299,38 @@ fn pacing_note(total: Duration, work: Duration, present: Duration, wait: Duratio
 }"""),
 ])
 
+# ---- zb：HD 選單蓋住畫面（幕已拉起、沒有按鍵計畫在跑）時，不再每個視窗幀於主執行緒重畫背後的 HD 遊戲畫面，沿用上一張 ----
+# 筆電紀錄：選單開著時每個視窗幀 hd 20～30 ms（picture drawn on the window's thread），視窗只剩約 20 幀、聲音斷續。
+edit("crates/ssd-app/src/app.rs", [
+("""fn draw_shown(state: &mut WindowState, machine: &Machine) {
+    let drawn = Instant::now();
+    let draw = if state.fast_forward {""",
+ """fn draw_shown(state: &mut WindowState, machine: &Machine) {
+    let drawn = Instant::now();
+    if menu_covers(state) {
+        if let Some((frame, _)) = state.hd_view.as_mut() {
+            *frame = machine.frame_count();
+        }
+        state.stages.hd += drawn.elapsed();
+        return;
+    }
+    let draw = if state.fast_forward {"""),
+("""/// Whether the picture of the frame just run is drawn while the next window frame runs and shown then (Latency""",
+ """/// Whether an HD menu has the screen and stands still (its curtain up, no press under way): the picture behind it is
+/// the one it opened over, so the game's frames under it are not drawn again (each cost a slow machine a whole window
+/// frame on the window's thread). A picture still drawn in the background, a screenshot or a step draws as before.
+fn menu_covers(state: &WindowState) -> bool {
+    state.scaled.is_some()
+        && state.hd_view.is_some()
+        && state.continuous
+        && !state.step_once
+        && state.shot.is_none()
+        && state.hd.as_ref().is_some_and(|hd| {
+            hd.driver().curtain() == Curtain::Up && !hd.busy() && !hd.drawing()
+        })
+}
+
+/// Whether the picture of the frame just run is drawn while the next window frame runs and shown then (Latency"""),
+])
+
 print("patch OK")
