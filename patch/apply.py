@@ -2350,7 +2350,7 @@ for rel in ("translations/zh-tw/ui-zh-tw.tsv", "translations/zh-hk/ui-zh-hk.tsv"
     if "\nGame speed\t" not in t:
         t = t.rstrip("\n") + "\nGame speed\t遊戲速度\n" \
             "The speed of the whole game, 0.5 to 3 times. Messages are written at Normal speed. Also in Options > Gameplay.\t" \
-            "整個遊戲的速度，0.5 到 3 倍；訊息以普通速度顯示。與「選項 > 遊玩」的遊戲速度是同一個設定。\n"
+            "整個遊戲的速度（0.5～3 倍），訊息以普通速度顯示。\n"
         q.write_text(t, encoding="utf-8", newline="")
 edit("crates/ssd-menus/src/screens/text.rs", [
 ("""/// The speeds the original offers.
@@ -2431,8 +2431,9 @@ edit("crates/ssd-game/src/menu/driver.rs", [
         let current =
             self.options.game.get(GAME_SPEED).unwrap_or(i64::from(GAME_SPEED_DEFAULT)).clamp(0, last);
         if let Some(&byte) = wram.get(at) {
-            if byte & 0x80 != 0 {
-                let chosen = i64::from(byte & 0x7F).min(last);
+            // (only the ROM's own answer, 0x80 + a speed: the power-on fill of work RAM is not one)
+            if (0x80..=0x80 + last).contains(&i64::from(byte)) {
+                let chosen = i64::from(byte & 0x7F);
                 self.options.game.set(GAME_SPEED, chosen);
                 events.push(HostEvent::Wram { address: BYTE, bytes: vec![chosen as u8] });
             } else if i64::from(byte) != current {
@@ -2462,6 +2463,52 @@ edit("crates/ssd-app/src/app.rs", [
         }
         let driven = Instant::now();
         let stopped = if n == 0 || every_sound {"""),
+])
+
+# ---- ze：pacing 紀錄加上各階段（模擬、驅動、紀錄、HD）的平均時間，找出慢的地方 ----
+edit("crates/ssd-app/src/app.rs", [
+("""        pacing_note(cost.total, stages.frames(), present, waiting.elapsed(), frames_run);
+    }""",
+ """        pacing_note(cost.total, stages.frames(), present, waiting.elapsed(), frames_run);
+        stage_note(&stages);
+    }"""),
+("""/// The pacing of the window, summed up in the log every 5 s""",
+ """/// The stages of the window frames (`Stages`), averaged in the log every 5 s, beside the pacing.
+fn stage_note(stages: &Stages) {
+    use std::sync::Mutex;
+    static ACC: Mutex<Option<(Instant, u32, [f64; 4])>> = Mutex::new(None);
+    let Ok(mut guard) = ACC.lock() else { return };
+    let acc = guard.get_or_insert_with(|| (Instant::now(), 0, [0.0; 4]));
+    acc.1 += 1;
+    for (index, part) in [stages.emulate, stages.driver, stages.history, stages.hd].iter().enumerate() {
+        acc.2[index] += part.as_secs_f64() * 1000.0;
+    }
+    if acc.0.elapsed().as_secs_f64() >= 5.0 {
+        let n = f64::from(acc.1.max(1));
+        log::info!(
+            "stages: a window frame: emulate {:.2}, driver {:.2}, history {:.2}, hd {:.2} ms",
+            acc.2[0] / n,
+            acc.2[1] / n,
+            acc.2[2] / n,
+            acc.2[3] / n
+        );
+        *acc = (Instant::now(), 0, [0.0; 4]);
+    }
+}
+
+/// The pacing of the window, summed up in the log every 5 s"""),
+])
+
+# ---- zf：選單代按的連發（同一個視窗幀內的第 2 輪起）不送聲音：聲音佇列不再越積越長（筆電紀錄：佇列 200 ms＝音樂延遲） ----
+edit("crates/ssd-app/src/app.rs", [
+("""        frames_run += run_frames(state, machine, session, symbols, pad, audio, frames)?;
+        // (the frames of a menu's press, behind its curtain, run from where the first left off)""",
+ """        // (only the first round's sound is heard: the rounds after it run ahead of the clock, and their sound would
+        // pile up in the device's queue, the music falling behind the picture by as much)
+        let mut quiet = NullAudio;
+        let sink: &mut dyn AudioSink = if round == 0 { &mut *audio } else { &mut quiet };
+        frames_run += run_frames(state, machine, session, symbols, pad, sink, frames)?;
+        // (the frames of a menu's press, behind its curtain, run from where the first left off)"""),
 ])
 
 print("patch OK")
