@@ -2726,4 +2726,67 @@ edit("crates/ssd-app/src/hd_art.rs", [
         });"""),
 ])
 
+# ---- zn：遊戲速度跟不上時（筆電 3 倍只跑到 2.3 倍），聲音晶片時脈依「實際達到的速度」調整：
+#          原本固定 1/3 → 每秒只產出 77% 聲音，其餘聽成斷音（筆電紀錄每 5 秒 90～118 次） ----
+edit("crates/ssd-app/src/app.rs", [
+("""        set_battle_tempo(&mut state, machine, &mut pacer, tempo);
+        let mut frames_run = 0_u32;
+        let mut requested = 0_u32;""",
+ """        set_battle_tempo(&mut state, machine, &mut pacer, tempo);
+        // (at a game speed the machine cannot keep, the sound chip runs at the speed reached, not the one asked: 1/3 of
+        // its clock at 3x on a machine that reaches 2.3x made 77% of the sound, the rest heard as gaps)
+        let tempo_asked = tempo.map(|(frames, refreshes)| f64::from(frames) / f64::from(refreshes.max(1)));
+        if let Some(asked) = tempo_asked.filter(|&asked| asked > 1.0) {
+            let reached = tempo_reached(None, asked);
+            if reached < asked - 0.1 {
+                let speed = (reached.max(1.0) * 20.0).round() / 20.0;
+                machine.set_apu_clock_ratio(1000, (speed * 1000.0) as u32);
+            }
+        } else {
+            tempo_reached(None, 0.0);
+        }
+        let mut frames_run = 0_u32;
+        let mut requested = 0_u32;"""),
+("""            pacer.note_cost(frames_run, state.stages.frames());""",
+ """            pacer.note_cost(frames_run, state.stages.frames());
+            if let Some(asked) = tempo_asked.filter(|&asked| asked > 1.0) {
+                tempo_reached(Some((requested, pacer.frame_time)), asked);
+            }"""),
+("""/// Sets the window frame's battle speed ([`battle_tempo_now`])""",
+ """/// The game speed reached lately, in speeds of the game (3.0 at 3x), smoothed over about 20 window frames; `asked` when
+/// nothing was noted since the speed was set. `noted`: the frames of the game a window frame heard and one display
+/// refresh, noted at the end of the window frame. `asked` 0 forgets what was reached (no game speed now).
+fn tempo_reached(noted: Option<(u32, Duration)>, asked: f64) -> f64 {
+    static REACHED: std::sync::Mutex<(Option<Instant>, f64)> = std::sync::Mutex::new((None, 0.0));
+    let Ok(mut reached) = REACHED.lock() else { return asked };
+    if asked <= 0.0 {
+        *reached = (None, 0.0);
+        return asked;
+    }
+    match noted {
+        None => {
+            if reached.0.is_none() {
+                reached.1 = asked;
+            }
+        }
+        Some((frames, refresh)) => {
+            let now = Instant::now();
+            if let Some(last) = reached.0 {
+                let wall = now.duration_since(last).as_secs_f64();
+                if wall > 0.0 && wall < 0.25 {
+                    let speed = (f64::from(frames) * refresh.as_secs_f64() / wall).min(asked);
+                    reached.1 = reached.1 * 0.95 + speed * 0.05;
+                }
+            } else {
+                reached.1 = asked;
+            }
+            reached.0 = Some(now);
+        }
+    }
+    reached.1
+}
+
+/// Sets the window frame's battle speed ([`battle_tempo_now`])"""),
+])
+
 print("patch OK")
