@@ -1824,4 +1824,63 @@ edit("crates/ssd-app/src/replay_io.rs", [
             // Recording runs without hooks: the frame's joypad held for the frame is exact."""),
 ])
 
+# ---- 第十七輪（T60）r：16:9 不再因「能力」而變 4:3 ----
+# 原版的能力頁（選單畫面 7）把主迴圈狀態 $24 設成 3，關掉後不改回，回到地圖仍維持 3，直到下次換地圖或戰鬥
+# （實測：狀態 3 下隊伍照常行走、鏡頭照常移動）。寬畫面只把 0／5／6 當作地圖，於是之後一直以 4:3 畫地圖。
+# 修正：在地圖上（前一幀是地圖狀態）由能力頁進入狀態 3 時記住，狀態 3 持續期間一律當作原本的地圖狀態；
+# 狀態離開 3 就清除。劇情等其他途徑進入的狀態 3 不受影響。
+edit("crates/ssd-hd/src/world/wide.rs", [
+("""    /// The main loop's state and the field variables at the end of the last frame noted.
+    ended: Option<Started>,""",
+ """    /// The main loop's state and the field variables at the end of the last frame noted.
+    ended: Option<Started>,
+    /// The field state the map was in when the original's Status page put the main loop in state 3 (which it leaves
+    /// as it is when the page closes, while the party walks the map again), until the state is no longer 3.
+    status_map: Option<u8>,"""),
+("""            ended: None,
+            skipped: None,
+            text: None,
+            shared: None,""",
+ """            ended: None,
+            status_map: None,
+            skipped: None,
+            text: None,
+            shared: None,"""),
+("""        let rom = Rom(&self.rom);
+        let current = (
+            wram[GAME_MODE],
+            FieldState::from_wram(wram).map(|state| state.in_room(rom)),""",
+ """        let rom = Rom(&self.rom);
+        let mode = self.map_mode(wram);
+        let current = (
+            mode,
+            FieldState::from_wram(wram).map(|state| FieldState { game_mode: mode, ..state }.in_room(rom)),"""),
+("""        self.ended.replace(current.clone()).unwrap_or(current)
+    }
+}""",
+ """        self.ended.replace(current.clone()).unwrap_or(current)
+    }
+
+    /// The main loop's state as the wide view takes it: the original's Status page (menu screen 7) sets state 3 and
+    /// does not set it back when it closes, so the map it goes back to stays in state 3, where the party walks as in
+    /// the field state it left. A state 3 entered from the map on the Status page is that field state until the main
+    /// loop leaves state 3 (a map change, a battle); a state 3 entered any other way (a scene) is as it is.
+    fn map_mode(&mut self, wram: &[u8]) -> u8 {
+        const STATUS_MODE: u8 = 0x03;
+        const MENU_SCREEN: usize = 0x0D5F;
+        const STATUS_SCREEN: u8 = 7;
+        let mode = wram[GAME_MODE];
+        if mode & 0x7F != STATUS_MODE {
+            self.status_map = None;
+            return mode;
+        }
+        if self.status_map.is_none() && wram.get(MENU_SCREEN) == Some(&STATUS_SCREEN) {
+            let before = self.ended.as_ref().map(|(mode, _, _)| *mode);
+            self.status_map = before.filter(|&mode| is_field_mode(mode)).map(|mode| mode & 0x7F);
+        }
+        self.status_map.unwrap_or(mode)
+    }
+}"""),
+])
+
 print("patch OK")
