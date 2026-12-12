@@ -2505,10 +2505,17 @@ edit("crates/ssd-app/src/app.rs", [
         // (the frames of a menu's press, behind its curtain, run from where the first left off)""",
  """        // (only the first round's sound is heard: the rounds after it run ahead of the clock, and their sound would
         // pile up in the device's queue, the music falling behind the picture by as much)
+        // (a round after the first is heard while the queue, at the last flush, is short of its target: a slow window
+        // frame then still gets the sound of its time, and nothing piles up past it)
+        let room = (audio::TARGET_MS - audio.health().0) / (16.7 * frames.max(1) as f32);
         let mut quiet = NullAudio;
-        let sink: &mut dyn AudioSink = if round == 0 { &mut *audio } else { &mut quiet };
+        let sink: &mut dyn AudioSink =
+            if round == 0 || (round as f32) < room { &mut *audio } else { &mut quiet };
         frames_run += run_frames(state, machine, session, symbols, pad, sink, frames)?;
         // (the frames of a menu's press, behind its curtain, run from where the first left off)"""),
+])
+edit("crates/ssd-app/src/audio.rs", [
+("const TARGET_MS: f32 = 120.0;", "pub(crate) const TARGET_MS: f32 = 120.0;"),
 ])
 
 print("patch OK")
