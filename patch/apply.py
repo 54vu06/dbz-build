@@ -2615,7 +2615,8 @@ edit("crates/ssd-hd/src/binding.rs", [
 edit("crates/ssd-hd/src/art.rs", [
 ("""        let Some(tile) = binder.tile(4, char) else { return (Choice::None, false) };
         let candidates = &self.asset_pictures[tile.asset as usize];""",
- """        if std::env::var_os("SSD_ART_DIAG").is_some() {
+ """        static DIAG: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        if *DIAG.get_or_init(|| std::env::var_os("SSD_ART_DIAG").is_some()) {
             static SEEN: std::sync::Mutex<Vec<(u16, u8, bool)>> = std::sync::Mutex::new(Vec::new());
             let found = binder.diag_candidates(char);
             let bound = binder.tile(4, char).map(|tile| {
@@ -2638,6 +2639,77 @@ edit("crates/ssd-hd/src/art.rs", [
         }
         let Some(tile) = binder.tile(4, char) else { return (Choice::None, false) };
         let candidates = &self.asset_pictures[tile.asset as usize];"""),
+])
+
+# ---- zm：養成版（T60 系）在狀態頁載入基紐／弗力札頭像時換成「重新對應色號」的圖塊（Rush 版 24:8C00 基紐、
+#          24:8000／24:8400 弗力札），美術包認不得 → 地圖與戰鬥中的「能力」頁退回像素圖。開美術包時把這些圖塊
+#          登記成原頭像資產的別名（同一組圖、同一張 HD 畫）。只在 ROM 有那段換圖程式（24:8800）時才做 ----
+edit("crates/ssd-hd/src/pack.rs", [
+("""/// Where the pack lists its own pose variants.""",
+ """/// The faces a hack of the game loads with their colour indices remapped (the status pages share two palette rows): the
+/// 32 tiles of the remapped set (a LoROM bus address) and the asset of the original set, whose pictures they show.
+const REMAPPED_FACES: &[(u32, &str)] = &[
+    (0x24_8C00, "portrait/16:B350/4bpp"),
+    (0x24_8000, "portrait/16:B727/4bpp"),
+    (0x24_8400, "portrait/16:BB4F/4bpp"),
+];
+/// The start of the hack's loader that copies those sets (`24:8800`: REP #$30, LDA $12, CMP #$0031).
+const REMAP_LOADER: (u32, &[u8]) = (0x24_8800, &[0xC2, 0x30, 0xA5, 0x12, 0xC9, 0x31, 0x00]);
+
+impl Pack {
+    /// The pack with the remapped sets of [`REMAPPED_FACES`] bound to the pictures of their original sets, when `rom` has
+    /// the hack's loader ([`REMAP_LOADER`]); as it was otherwise.
+    #[must_use]
+    pub fn with_remapped_faces(mut self, rom: &[u8]) -> Self {
+        let offset = |bus: u32| (((bus >> 16) & 0x7F) as usize) * 0x8000 + (bus as usize & 0x7FFF);
+        let (loader, code) = REMAP_LOADER;
+        if rom.get(offset(loader)..offset(loader) + code.len()) != Some(code) {
+            return self;
+        }
+        let mut assets = self.index.assets().to_vec();
+        let mut pictures = self.art.pictures().to_vec();
+        let mut added = Vec::new();
+        for &(bus, original) in REMAPPED_FACES {
+            let Some(bytes) = rom.get(offset(bus)..offset(bus) + 0x400) else { continue };
+            let Some(source) = assets.iter().find(|asset| asset.id == original).cloned() else { continue };
+            let id = format!("portrait/{:02X}:{:04X}/4bpp", bus >> 16, bus & 0xFFFF);
+            let shown: Vec<_> = pictures
+                .iter()
+                .filter(|picture| picture.asset == original)
+                .map(|picture| crate::art_index::Picture { asset: id.clone(), ..picture.clone() })
+                .collect();
+            if shown.is_empty() {
+                continue;
+            }
+            let keys = bytes
+                .chunks_exact(32)
+                .map(|tile| {
+                    let words: Vec<u16> =
+                        tile.chunks_exact(2).map(|word| u16::from_le_bytes([word[0], word[1]])).collect();
+                    word_key(&words)
+                })
+                .collect();
+            pictures.extend(shown);
+            assets.push(Asset { id: id.clone(), keys, ..source });
+            added.push(id);
+        }
+        if !added.is_empty() {
+            log::info!("HD art: the remapped faces {} take the pictures of their sets", added.join(", "));
+            self.index = Index::new(assets);
+            self.art = crate::art_index::ArtIndex::new(pictures, self.art.objects().to_vec());
+        }
+        self
+    }
+}
+
+/// Where the pack lists its own pose variants."""),
+])
+edit("crates/ssd-app/src/hd_art.rs", [
+("""                .with_art_override(&overrides)
+        });""",
+ """                .with_art_override(&overrides)
+                .with_remapped_faces(rom)
+        });"""),
 ])
 
 print("patch OK")
