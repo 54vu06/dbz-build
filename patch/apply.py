@@ -1850,8 +1850,8 @@ edit("crates/ssd-hd/src/world/wide.rs", [
         let current = (
             wram[GAME_MODE],
             FieldState::from_wram(wram).map(|state| state.in_room(rom)),""",
- """        let rom = Rom(&self.rom);
-        let mode = self.map_mode(wram);
+ """        let mode = self.map_mode(wram);
+        let rom = Rom(&self.rom);
         let current = (
             mode,
             FieldState::from_wram(wram).map(|state| FieldState { game_mode: mode, ..state }.in_room(rom)),"""),
