@@ -2044,4 +2044,65 @@ edit(SNES + "ppu/registers.rs", [
 """),
 ])
 
+# ---- 第十七輪（T60）v：診斷＋試驗 SSD_FB_MODE（blank／full）：顯示中關掉強制空白時精靈掃描的處理方式；SSD_DMA_FRAMES 範圍內印出關掉後 10 線的精靈掃描結果 ----
+edit(SNES + "lib.rs", [
+("""    pub static LINE: AtomicU32 = AtomicU32::new(0);
+""",
+ """    pub static LINE: AtomicU32 = AtomicU32::new(0);
+    pub static FB_LINE: AtomicU32 = AtomicU32::new(u32::MAX);
+    /// 0: as the hardware model (resume from the OAM address); 1: no scan for the rest of the line; 2: the whole line scanned from the start.
+    pub static FB_MODE: AtomicU32 = AtomicU32::new(0);
+"""),
+("""        if std::env::var_os("SSD_FB_RELOAD").is_some() {""",
+ """        match std::env::var("SSD_FB_MODE").as_deref() {
+            Ok("blank") => FB_MODE.store(1, Ordering::Relaxed),
+            Ok("full") => FB_MODE.store(2, Ordering::Relaxed),
+            _ => {}
+        }
+        if std::env::var_os("SSD_FB_RELOAD").is_some() {"""),
+])
+edit(SNES + "ppu/sprites.rs", [
+("""        crate::diag::LINE.store(u32::from(scanline), std::sync::atomic::Ordering::Relaxed);
+""",
+ """        crate::diag::LINE.store(u32::from(scanline), std::sync::atomic::Ordering::Relaxed);
+        if crate::diag::tracing() {
+            let fb = crate::diag::FB_LINE.load(std::sync::atomic::Ordering::Relaxed);
+            if u32::from(scanline) > fb && u32::from(scanline) <= fb.saturating_add(10) {
+                eprintln!(
+                    "SPR frame {} line {} scanned {:?} tiles {}",
+                    crate::diag::FRAME.load(std::sync::atomic::Ordering::Relaxed),
+                    scanline,
+                    self.sprites.scanned_oam_idxs,
+                    self.sprites.fetched_tiles.len()
+                );
+            }
+        }
+"""),
+("""        if crate::diag::fb_reload() {
+            self.registers.reload_oam_address();
+        }""",
+ """        if crate::diag::fb_reload() {
+            self.registers.reload_oam_address();
+        }
+        crate::diag::FB_LINE.store(u32::from(self.sprites.line), std::sync::atomic::Ordering::Relaxed);
+        match crate::diag::FB_MODE.load(std::sync::atomic::Ordering::Relaxed) {
+            1 if dot < 256 => {
+                self.sprites.state = SpriteState::Blank;
+                return;
+            }
+            2 if dot < 256 => {
+                let start = match self.registers.obj_priority_mode {
+                    ObjPriorityMode::Normal => 0,
+                    ObjPriorityMode::Rotate => ((self.registers.oam_address_reload_value >> 1) & 0x7F) as u8,
+                };
+                self.sprites.scanned_oam_idxs.clear();
+                self.sprites.dot = 0;
+                self.sprites.state = SpriteState::Evaluation { oam_idx: start };
+                self.progress_sprite_evaluation(dot);
+                return;
+            }
+            _ => {}
+        }"""),
+])
+
 print("patch OK")
