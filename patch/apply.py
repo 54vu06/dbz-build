@@ -2555,4 +2555,25 @@ edit("crates/ssd-app/src/app.rs", [
 const TEMPO_CATCH_TIME: Duration = Duration::from_millis(10);"""),
 ])
 
+# ---- zj：戰鬥「選單／能力」頁的基紐頭像（精靈畫的整張臉，鍵 0x695459FEDB6CECFD）：美術包把它畫成金髮臉，
+#          上游整個剔除而退回像素圖；改成比照內爾，取美術包中基紐自己的頭像 face-B350-1 ----
+edit("crates/ssd-hd/src/art_index.rs", [
+("""    ("battle-zarbon-801", 0xB7D6_B360_FC00_302F),
+    ("fgfx-695459fedb", 0x6954_59FE_DB6C_ECFD),
+""", """    ("battle-zarbon-801", 0xB7D6_B360_FC00_302F),
+"""),
+("""    ("face-8E09-0", None, "face-8E09-1"),
+];""", """    ("face-8E09-0", None, "face-8E09-1"),
+    // Captain Ginyu's whole face as sprites (the party's Ginyu on the battle's status page, the Ginyu squad's scene):
+    // the pack's art of it is a blond face; `face-B350-1` is the pack's picture of Ginyu's face
+    ("fgfx-695459fedb", Some(0x6954_59FE_DB6C_ECFD), "face-B350-1"),
+];"""),
+("""        assert_eq!(fixed.objects_with(0x6954_59FE_DB6C_ECFD), &[] as &[u32], "the whole face");""",
+ """        assert_eq!(fixed.objects_with(0x6954_59FE_DB6C_ECFD).len(), 1, "the whole face stays (art of face-B350-1)");"""),
+("""        assert_eq!(fixed.objects_with(0x499A_647E_4B80_548D).len(), 1, "Goku's face as it was");
+        assert_eq!(fixed.objects().len(), 3);""",
+ """        assert_eq!(fixed.objects_with(0x499A_647E_4B80_548D).len(), 1, "Goku's face as it was");
+        assert_eq!(fixed.objects().len(), 4);"""),
+])
+
 print("patch OK")
