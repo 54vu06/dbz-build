@@ -2740,7 +2740,9 @@ edit("crates/ssd-app/src/app.rs", [
             let reached = tempo_reached(None, asked);
             // (not while the queue holds over 150 ms, 30 past its target: the sound made faster than the time then catches up)
             if reached < asked - 0.1 && audio.health().0 < 150.0 {
-                let speed = (reached.max(1.0) * 20.0).round() / 20.0;
+                // (with the queue under 60 ms the chip makes 8% more, to fill it again before a long window frame)
+                let fill = if audio.health().0 < 60.0 { 0.92 } else { 1.0 };
+                let speed = ((reached * fill).max(1.0) * 20.0).round() / 20.0;
                 machine.set_apu_clock_ratio(1000, (speed * 1000.0) as u32);
             }
         } else {
