@@ -2177,4 +2177,37 @@ edit(SNES + "memory/dma.rs", [
 """),
 ])
 
+# ---- 第十七輪（T60）y：診斷用：SSD_VRAM_DUMP="格數:路徑" 在那一格畫完時寫出 VRAM、CGRAM、OAM 與精靈圖塊位址（預設關閉）----
+edit(SNES + "ppu.rs", [
+("""    pub fn forced_blanking(&self) -> bool {""",
+ """    /// Diagnostics: VRAM (words, little endian), CGRAM, OAM low and high, then the OBJ tile base and gap words
+    pub fn diag_dump(&self, path: &str) {
+        let mut out = Vec::new();
+        out.extend(self.vram.iter().flat_map(|w| w.to_le_bytes()));
+        out.extend(self.cgram.iter().flat_map(|w| w.to_le_bytes()));
+        out.extend(self.oam_low.iter().flat_map(|w| w.to_le_bytes()));
+        out.extend(self.oam_high.iter().copied());
+        out.extend(self.registers.obj_tile_base_address.to_le_bytes());
+        out.extend(self.registers.obj_tile_gap_size.to_le_bytes());
+        if let Err(error) = std::fs::write(path, out) {
+            eprintln!("VRAM dump {path}: {error}");
+        }
+    }
+
+    pub fn forced_blanking(&self) -> bool {"""),
+])
+edit(SNES + "api.rs", [
+("""            crate::diag::FRAME.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+""",
+ """            let done = crate::diag::FRAME.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            if let Ok(spec) = std::env::var("SSD_VRAM_DUMP") {
+                if let Some((frame, path)) = spec.split_once(':') {
+                    if frame.trim().parse::<u32>().ok() == Some(done) {
+                        self.ppu.diag_dump(path);
+                    }
+                }
+            }
+"""),
+])
+
 print("patch OK")
