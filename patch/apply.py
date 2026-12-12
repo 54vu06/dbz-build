@@ -2738,7 +2738,8 @@ edit("crates/ssd-app/src/app.rs", [
         let tempo_asked = tempo.map(|(frames, refreshes)| f64::from(frames) / f64::from(refreshes.max(1)));
         if let Some(asked) = tempo_asked.filter(|&asked| asked > 1.0) {
             let reached = tempo_reached(None, asked);
-            if reached < asked - 0.1 {
+            // (not while the queue holds over 30 ms past its target: the sound made faster than the time then catches up)
+            if reached < asked - 0.1 && audio.health().0 < audio::TARGET_MS + 30.0 {
                 let speed = (reached.max(1.0) * 20.0).round() / 20.0;
                 machine.set_apu_clock_ratio(1000, (speed * 1000.0) as u32);
             }
