@@ -2590,4 +2590,54 @@ edit("crates/ssd-hd/src/binding.rs", [
                     {"""),
 ])
 
+# ---- zl：診斷（SSD_ART_DIAG）：頭像圖塊綁到哪個資產、索引裡有哪些候選（只在設了環境變數時輸出） ----
+edit("crates/ssd-hd/src/binding.rs", [
+("""    /// A number that changes whenever the binding does.""",
+ """    /// (diagnostics, `SSD_ART_DIAG`) The pack tiles that hold the 4-bit character at the VRAM word `address`, as
+    /// (asset id, tile).
+    pub(crate) fn diag_candidates(&self, address: u16) -> Vec<(String, u32)> {
+        let Some(vram) = self.vram.as_deref() else { return Vec::new() };
+        let at = usize::from(address) / 16 * 16;
+        let Some(chars) = vram.get(at..at + 16) else { return Vec::new() };
+        if chars.iter().all(|&word| word == 0) {
+            return Vec::new();
+        }
+        let index = self.index.get();
+        index
+            .candidates(4, word_key(chars))
+            .iter()
+            .map(|candidate| (index.asset(candidate.asset).id.clone(), candidate.tile))
+            .collect()
+    }
+
+    /// A number that changes whenever the binding does."""),
+])
+edit("crates/ssd-hd/src/art.rs", [
+("""        let Some(tile) = binder.tile(4, char) else { return (Choice::None, false) };
+        let candidates = &self.asset_pictures[tile.asset as usize];""",
+ """        if std::env::var_os("SSD_ART_DIAG").is_some() {
+            static SEEN: std::sync::Mutex<Vec<(u16, u8, bool)>> = std::sync::Mutex::new(Vec::new());
+            let found = binder.diag_candidates(char);
+            let bound = binder.tile(4, char).map(|tile| {
+                (
+                    self.pack.index.asset(tile.asset).id.clone(),
+                    tile.tile,
+                    self.asset_pictures[tile.asset as usize].len(),
+                )
+            });
+            let faces = found.iter().any(|(id, _)| id.starts_with("portrait/"))
+                || bound.as_ref().is_some_and(|(id, _, _)| id.starts_with("portrait/"));
+            if faces
+                && let Ok(mut seen) = SEEN.lock()
+                && seen.len() < 4096
+                && !seen.contains(&(char, palette, object))
+            {
+                seen.push((char, palette, object));
+                eprintln!("ARTDIAG char {char:04X} palette {palette} object {object}: bound {bound:?} candidates {found:?}");
+            }
+        }
+        let Some(tile) = binder.tile(4, char) else { return (Choice::None, false) };
+        let candidates = &self.asset_pictures[tile.asset as usize];"""),
+])
+
 print("patch OK")
