@@ -1284,9 +1284,9 @@ edit("crates/ssd-game/src/menu/driver.rs", [
  "            return Some(screens::order_screen(&order::view(&self.order, &probe.form_labels())));"),
 ])
 
-# ---- 第十七輪（T60）c：遊戲速度 0.5～4 倍（選項 → 遊戲玩法，音樂維持原速）----
+# ---- 第十七輪（T60）c：遊戲速度 0.5～3 倍（選項 → 遊戲玩法，音樂維持原速）----
 # 沿用「戰鬥加速」的節拍機制（幾個遊戲幀配幾次畫面更新，聲音晶片時脈取倒數，音樂速度與音高不變），
-# 擴充成全程有效的倍數：0.5、1、1.5、2、2.5、3、3.5、4 倍。戰鬥中若另開「戰鬥加速」，以戰鬥加速為準。
+# 擴充成全程有效的倍數：0.5、1、1.5、2、2.5、3 倍（使用者指定上限 3 倍）。戰鬥中若另開「戰鬥加速」，以戰鬥加速為準。
 GP_PAGE = "crates/ssd-menus/src/options/gameplay.rs"
 edit(GP_PAGE, [
 ("pub const BATTLE_SPEED_CHOICES: &[&str] = &[\"Off\", \"1.5x\", \"2.0x\"];",
@@ -1296,18 +1296,18 @@ edit(GP_PAGE, [
 pub const GAME_SPEED: &str = "gameplay.game_speed";
 /// The choices of the game speed, the whole game (the field, the menus of the game, the battles) at that many times its
 /// speed with the music and the sound effects at theirs; 1.0x is the original.
-pub const GAME_SPEED_CHOICES: &[&str] = &["0.5x", "1.0x", "1.5x", "2.0x", "2.5x", "3.0x", "3.5x", "4.0x"];
+pub const GAME_SPEED_CHOICES: &[&str] = &["0.5x", "1.0x", "1.5x", "2.0x", "2.5x", "3.0x"];
 /// The default game speed: 1.0x.
 pub const GAME_SPEED_DEFAULT: u8 = 1;
 /// The tempo of each game speed (frames of the game, frames of the screen), in the order of its choices.
-pub const GAME_TEMPOS: [(u32, u32); 8] = [(1, 2), (1, 1), (3, 2), (2, 1), (5, 2), (3, 1), (7, 2), (4, 1)];"""),
+pub const GAME_TEMPOS: [(u32, u32); 6] = [(1, 2), (1, 1), (3, 2), (2, 1), (5, 2), (3, 1)];"""),
 ("""    RowDef {
         key: "gameplay.encounters",""",
  """    RowDef {
         key: GAME_SPEED,
         label: "Game speed (music as is)",
         group: "Game",
-        help: "Runs the whole game from 0.5 to 4 times as fast. The music and the sound effects keep their speed and pitch. In a battle, the battle speed above takes its place when it is on.",
+        help: "Runs the whole game from 0.5 to 3 times as fast. The music and the sound effects keep their speed and pitch. In a battle, the battle speed above takes its place when it is on.",
         kind: Kind::Choice(GAME_SPEED_CHOICES),
         source: Source::Stored { default: GAME_SPEED_DEFAULT },
     },
@@ -1345,12 +1345,12 @@ edit("crates/ssd-game/src/gameplay.rs", [
 ])
 for rel, extra in (("translations/zh-tw/ui-zh-tw.tsv",
                     "Game speed (music as is)\t遊戲速度（音樂原速）\n"
-                    "Runs the whole game from 0.5 to 4 times as fast. The music and the sound effects keep their speed and pitch. In a battle, the battle speed above takes its place when it is on.\t整個遊戲以 0.5 到 4 倍速進行，音樂與音效維持原本的速度與音高。戰鬥中若開啟上方的「戰鬥加速」，以戰鬥加速為準。\n"
-                    "0.5x\t×0.5\n1.0x\t×1\n2.5x\t×2.5\n3.0x\t×3\n3.5x\t×3.5\n4.0x\t×4\n"),
+                    "Runs the whole game from 0.5 to 3 times as fast. The music and the sound effects keep their speed and pitch. In a battle, the battle speed above takes its place when it is on.\t整個遊戲以 0.5 到 3 倍速進行，音樂與音效維持原本的速度與音高。戰鬥中若開啟上方的「戰鬥加速」，以戰鬥加速為準。\n"
+                    "0.5x\t×0.5\n1.0x\t×1\n2.5x\t×2.5\n3.0x\t×3\n"),
                    ("translations/zh-hk/ui-zh-hk.tsv",
                     "Game speed (music as is)\t遊戲速度（音樂原速）\n"
-                    "Runs the whole game from 0.5 to 4 times as fast. The music and the sound effects keep their speed and pitch. In a battle, the battle speed above takes its place when it is on.\t整個遊戲以 0.5 到 4 倍速進行，音樂與音效維持原本的速度與音高。戰鬥中若開啟上方的「戰鬥加速」，以戰鬥加速為準。\n"
-                    "0.5x\t×0.5\n1.0x\t×1\n2.5x\t×2.5\n3.0x\t×3\n3.5x\t×3.5\n4.0x\t×4\n")):
+                    "Runs the whole game from 0.5 to 3 times as fast. The music and the sound effects keep their speed and pitch. In a battle, the battle speed above takes its place when it is on.\t整個遊戲以 0.5 到 3 倍速進行，音樂與音效維持原本的速度與音高。戰鬥中若開啟上方的「戰鬥加速」，以戰鬥加速為準。\n"
+                    "0.5x\t×0.5\n1.0x\t×1\n2.5x\t×2.5\n3.0x\t×3\n")):
     q = root / rel
     t = q.read_text(encoding="utf-8")
     if "Game speed (music as is)" not in t:
@@ -1780,6 +1780,48 @@ edit("crates/ssd-app/src/options.rs", [
     if !paths::persists() {""",
  """pub fn read_settings() -> anyhow::Result<Values> {
     if !paths::persists() && std::env::var_os("SSD_READ_SETTINGS").is_none() {"""),
+])
+
+# ---- 第十七輪（T60）q：診斷用 SSD_PEEK：每幀讀指定的工作 RAM 位址（逗號分隔的十六進位），值改變時印出（預設關閉）----
+edit("crates/ssd-app/src/replay_io.rs", [
+("""        match (&mut self.recorder, &self.playback) {
+            // Recording runs without hooks: the frame's joypad held for the frame is exact.""",
+ """        let result = self.run_frame_inner(machine, live, audio);
+        /// SSD_PEEK (diagnostics): the work RAM bytes listed (hex offsets in bank 7E, comma-separated), printed with the frame
+        /// whenever one of them changes.
+        fn peek_log(machine: &Machine) {
+            use std::sync::{Mutex, OnceLock};
+            static ADDRS: OnceLock<Vec<usize>> = OnceLock::new();
+            static LAST: Mutex<Vec<u8>> = Mutex::new(Vec::new());
+            let addrs = ADDRS.get_or_init(|| {
+                std::env::var("SSD_PEEK")
+                    .map(|v| v.split(',').filter_map(|a| usize::from_str_radix(a.trim(), 16).ok()).collect())
+                    .unwrap_or_default()
+            });
+            if addrs.is_empty() {
+                return;
+            }
+            let wram = machine.wram();
+            let now: Vec<u8> = addrs.iter().map(|&a| wram.get(a).copied().unwrap_or(0)).collect();
+            let Ok(mut last) = LAST.lock() else { return };
+            if *last != now {
+                let text: Vec<String> = addrs.iter().zip(&now).map(|(a, v)| format!("{a:04X}={v:02X}")).collect();
+                eprintln!("PEEK frame {}: {}", machine.frame_count(), text.join(" "));
+                *last = now;
+            }
+        }
+        peek_log(machine);
+        result
+    }
+
+    fn run_frame_inner(
+        &mut self,
+        machine: &mut Machine,
+        live: Joypad,
+        audio: &mut dyn AudioSink,
+    ) -> Result<(), OracleError> {
+        match (&mut self.recorder, &self.playback) {
+            // Recording runs without hooks: the frame's joypad held for the frame is exact."""),
 ])
 
 print("patch OK")
