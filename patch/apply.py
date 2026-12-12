@@ -2210,4 +2210,31 @@ edit(SNES + "api.rs", [
 """),
 ])
 
+# ---- 第十七輪（T60）z：HD 選單幕後連跑的幀數改以時間為限（每個視窗幀最多約 8 ms），不再一次跑完 ----
+# 筆電實測紀錄（last-run.log）：開選單、卡片（輔助卡「達爾」等）時幕後一次連跑 32～128 幀，每幀模擬約 6 ms，
+# 視窗整整停住 200～800 ms，聲音佇列被吃光（dry），畫面與音樂一頓一頓。改成：超過時間預算就留到下一個視窗幀繼續，
+# 遊戲幀的順序與按鍵完全不變（只是分散到多個視窗幀），快的電腦照樣一幀內跑完。
+edit("crates/ssd-app/src/app.rs", [
+("""    let mut rounds = 0_u32;
+    for round in 0..burst {
+        if round > 0 && !state.hd.as_ref().is_some_and(hd::Hd::bursts) {
+            break;
+        }""",
+ """    let mut rounds = 0_u32;
+    let burst_began = std::time::Instant::now();
+    for round in 0..burst {
+        if round > 0 && !state.hd.as_ref().is_some_and(hd::Hd::bursts) {
+            break;
+        }
+        // (a window frame gives the burst at most HD_BURST_BUDGET: the rest runs in the next window frames, so the
+        // window, the picture and the sound queue never stall on a slow machine)
+        if round > 0 && burst_began.elapsed() >= HD_BURST_BUDGET {
+            break;
+        }"""),
+("""const HD_BURST: u32 = 64;""",
+ """const HD_BURST: u32 = 64;
+/// The longest one window frame runs an HD plan's frames for (see [`HD_BURST`]).
+const HD_BURST_BUDGET: std::time::Duration = std::time::Duration::from_millis(8);"""),
+])
+
 print("patch OK")
