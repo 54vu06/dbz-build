@@ -2753,7 +2753,7 @@ edit("crates/ssd-app/src/app.rs", [
                 tempo_reached(Some((requested, pacer.frame_time)), asked);
             }"""),
 ("""/// Sets the window frame's battle speed ([`battle_tempo_now`])""",
- """/// The game speed reached lately, in speeds of the game (3.0 at 3x), smoothed over about 20 window frames; `asked` when
+ """/// The game speed reached lately, in speeds of the game (3.0 at 3x), smoothed over about 10 window frames; `asked` when
 /// nothing was noted since the speed was set. `noted`: the frames of the game a window frame heard and one display
 /// refresh, noted at the end of the window frame. `asked` 0 forgets what was reached (no game speed now).
 fn tempo_reached(noted: Option<(u32, Duration)>, asked: f64) -> f64 {
@@ -2775,7 +2775,7 @@ fn tempo_reached(noted: Option<(u32, Duration)>, asked: f64) -> f64 {
                 let wall = now.duration_since(last).as_secs_f64();
                 if wall > 0.0 && wall < 0.25 {
                     let speed = (f64::from(frames) * refresh.as_secs_f64() / wall).min(asked);
-                    reached.1 = reached.1 * 0.95 + speed * 0.05;
+                    reached.1 = reached.1 * 0.9 + speed * 0.1;
                 }
             } else {
                 reached.1 = asked;
