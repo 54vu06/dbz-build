@@ -2105,4 +2105,40 @@ edit(SNES + "ppu/sprites.rs", [
         }"""),
 ])
 
+# ---- 第十七輪（T60）w：診斷用：SSD_DMA_FRAMES 範圍內，印出第 0～19 條掃描線上的 PPU 暫存器寫入（位址、值、指令位址）----
+edit(SNES + "ppu.rs", [
+("""        let scanline = self.state.scanline;
+        match address & 0xFF {
+            0x00 => {
+                let new_forced_blanking = value.bit(7);""",
+ """        let scanline = self.state.scanline;
+        if scanline < 20 && crate::diag::tracing() && !matches!(address & 0xFF, 0x04 | 0x18 | 0x19 | 0x22) {
+            eprintln!(
+                "REG frame {} line {} dot {} 21{:02X}={value:02X} pc {:06X}",
+                crate::diag::FRAME.load(std::sync::atomic::Ordering::Relaxed),
+                scanline,
+                self.state.scanline_master_cycles / 4,
+                address & 0xFF,
+                crate::diag::PC.load(std::sync::atomic::Ordering::Relaxed)
+            );
+        }
+        match address & 0xFF {
+            0x00 => {
+                let new_forced_blanking = value.bit(7);"""),
+])
+edit(SNES + "memory.rs", [
+("""                self.active_gpdma_channels = array::from_fn(|i| value.bit(i as u8));
+""",
+ """                self.active_gpdma_channels = array::from_fn(|i| value.bit(i as u8));
+                if value != 0 && crate::diag::tracing() {
+                    eprintln!("MDMAEN frame {} line {} value {value:02X}", crate::diag::FRAME.load(std::sync::atomic::Ordering::Relaxed), crate::diag::LINE.load(std::sync::atomic::Ordering::Relaxed));
+                }
+"""),
+("""            0x420C => {
+                // HDMAEN: Select HBlank DMA channels""",
+ """            0x420C if crate::diag::tracing() && { eprintln!("HDMAEN frame {} line {} value {value:02X}", crate::diag::FRAME.load(std::sync::atomic::Ordering::Relaxed), crate::diag::LINE.load(std::sync::atomic::Ordering::Relaxed)); false } => {}
+            0x420C => {
+                // HDMAEN: Select HBlank DMA channels"""),
+])
+
 print("patch OK")
