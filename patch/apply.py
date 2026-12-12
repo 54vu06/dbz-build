@@ -2141,4 +2141,40 @@ edit(SNES + "memory.rs", [
                 // HDMAEN: Select HBlank DMA channels"""),
 ])
 
+# ---- 第十七輪（T60）x：畫面強制關閉時的一般 DMA 每位元組 2 個主時脈（原 8）。模組的 VRAM 佇列在強制關閉下傳送，
+#      傳得慢會把開畫面拖到下一格頂端（開頭拉帝茲特寫的色條）；預算不變，只是傳完得早。SSD_FB_DMA=slow 還原 ----
+edit(SNES + "lib.rs", [
+("""    pub static TRACE_TO: AtomicU32 = AtomicU32::new(0);
+""",
+ """    pub static TRACE_TO: AtomicU32 = AtomicU32::new(0);
+    /// The master cycles a GPDMA byte costs while the screen is forced blank (8 as the hardware)
+    pub static FB_DMA_CYCLES: AtomicU32 = AtomicU32::new(2);
+    #[inline]
+    pub fn fb_dma_cycles() -> u64 {
+        FB_DMA_CYCLES.load(Ordering::Relaxed).into()
+    }
+"""),
+("""        if std::env::var_os("SSD_FB_RELOAD").is_some() {""",
+ """        if std::env::var("SSD_FB_DMA").as_deref() == Ok("slow") {
+            FB_DMA_CYCLES.store(8, Ordering::Relaxed);
+        }
+        if std::env::var_os("SSD_FB_RELOAD").is_some() {"""),
+])
+edit(SNES + "ppu.rs", [
+("""    pub fn vblank_flag(&self) -> bool {""",
+ """    pub fn forced_blanking(&self) -> bool {
+        self.registers.forced_blanking
+    }
+
+    pub fn vblank_flag(&self) -> bool {"""),
+])
+edit(SNES + "memory/dma.rs", [
+("""            // 8 cycles per byte
+            let mut cycles = 8;
+""",
+ """            // 8 cycles per byte; fewer while the screen is forced blank (see `diag::fb_dma_cycles`)
+            let mut cycles = if bus.ppu.forced_blanking() { crate::diag::fb_dma_cycles() } else { 8 };
+"""),
+])
+
 print("patch OK")
