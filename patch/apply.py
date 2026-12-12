@@ -533,10 +533,12 @@ for rel, fn in (("translations/zh-tw/zh-tw.tsv", t60_text.zh), ("translations/zh
 # T60 把 7F:FE00-FF9F 當工作記憶體（RetroArch 核心實測：修行戰開打即寫入 FF00-FF1F），作弊區的標記被蓋掉，
 # Rush 便視作弊為全關（Z 卡、卡片用不完、傷害、防禦、經驗、金錢、遇敵全部失效）。7F:F200-F2FF 在原版與
 # T63 的程式碼中都沒有長位址引用，實跑（標題、地圖、修行場、整場修行戰）也從未寫入。
+# 2026-12-13 改到 7F:F260：T60 的防閃爍精靈程式用 MVN（25:897D、25:8989，不是長位址指令）把 OAM 備份到
+# 7F:F000-F21F，高位表 32 位元組蓋掉 7F:F200-F21F；基紐特戰隊那場打到一半起 Z 卡就不再發。F220-F2EF 無任何存取。
 edit("crates/ssd-game/src/cheats.rs", [
-("pub const BLOCK: u32 = 0x7F_FF00;", "pub const BLOCK: u32 = 0x7F_F200;"),
+("pub const BLOCK: u32 = 0x7F_FF00;", "pub const BLOCK: u32 = 0x7F_F260;"),
 ('assert_eq!(BLOCK + BLOCK_LEN as u32 - 1, 0x7F_FF1F, "the block ends at $7F:FF1F");',
- 'assert_eq!(BLOCK + BLOCK_LEN as u32 - 1, 0x7F_F21F, "the block ends at $7F:F21F");'),
+ 'assert_eq!(BLOCK + BLOCK_LEN as u32 - 1, 0x7F_F27F, "the block ends at $7F:F27F");'),
 ])
 
 # ---- 第十三輪（T60）：資料包（自由成長等）可套用在 2 MiB 的 T60 ROM ----
