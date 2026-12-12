@@ -1883,4 +1883,50 @@ edit("crates/ssd-hd/src/world/wide.rs", [
 }"""),
 ])
 
+# ---- 第十七輪（T60）s：HD 畫面頓挫與音樂斷續 ----
+# 實測（使用者現行引擎，3.5 分鐘實機視窗）：「延遲：平滑」每幀都等背景執行緒畫完 HD 畫面；偶爾一張畫面要 100 ms 以上
+# （例如載入一塊 HD 美術），主迴圈就整整停住：畫面卡一下、模擬停住、聲音佇列被吃光，之後佇列只能以 0.5% 的速度慢慢回補
+# （約一分鐘），期間任何小延遲都造成斷音。修正：等候設上限（20 ms，正常畫面約 0.1～8 ms，完全不受影響）；
+# 超過就先沿用上一張畫面、遊戲與聲音照常進行，下一幀再取用畫好的畫面。
+edit("crates/ssd-hd/src/world/wide.rs", [
+("""        let previous = match self.settle(wait) {
+            Settled::Busy => return None,""",
+ """        let previous = match self.settle_within(wait) {
+            Settled::Busy => return None,"""),
+("""    fn renderer(&mut self) -> &mut WideRenderer {
+        // (a picture still in the background is thrown away)""",
+ """    /// [`WideRun::settle`] for the pictures drawn ahead: a wait is cut at [`AHEAD_WAIT`], past which the drawing is
+    /// left to finish in the background (the window keeps its last picture one window frame more, and the game and its
+    /// sound go on) instead of holding the main loop, the emulation and the sound queue with it.
+    fn settle_within(&mut self, wait: bool) -> Settled {
+        if !(wait && self.drawing) {
+            return self.settle(wait);
+        }
+        let worker = self.worker.as_ref().expect("a picture in the background has its worker");
+        let done = match worker.done.recv_timeout(AHEAD_WAIT) {
+            Ok(done) => Some(done),
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => return Settled::Busy,
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => None,
+        };
+        let (renderer, picture) = done.expect("the drawing in the background panicked");
+        self.drawing = false;
+        self.renderer = Some(renderer);
+        if picture.is_some() {
+            self.note_cost(true);
+        }
+        Settled::Done(picture)
+    }
+
+    fn renderer(&mut self) -> &mut WideRenderer {
+        // (a picture still in the background is thrown away)"""),
+("""struct Worker {
+    jobs: std::sync::mpsc::Sender<DrawJob>,""",
+ """/// The longest a picture drawn ahead is waited for (see [`WideRun::settle_within`]): a usual picture takes well under
+/// it; a slow one (an art load) is shown when it is done instead of stalling the window frame.
+const AHEAD_WAIT: std::time::Duration = std::time::Duration::from_millis(20);
+
+struct Worker {
+    jobs: std::sync::mpsc::Sender<DrawJob>,"""),
+])
+
 print("patch OK")
