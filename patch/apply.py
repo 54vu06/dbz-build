@@ -2576,4 +2576,18 @@ edit("crates/ssd-hd/src/art_index.rs", [
         assert_eq!(fixed.objects().len(), 4);"""),
 ])
 
+# ---- zk：圖塊歸屬同分時優先頭像資產：基紐臉的圖塊同時在頭像 16:B350 與精靈圖組中、連續長度相同，
+#          上游取先列者（精靈圖組，無頭像美術）→ 戰鬥「能力」頁退回像素圖 ----
+edit("crates/ssd-hd/src/binding.rs", [
+("""                    if run >= 2 && best.is_none_or(|(longest, _)| run > longest) {""",
+ """                    // (a tie goes to a portrait's asset: a face whose characters are also a sheet of sprites, Captain
+                    // Ginyu's, is drawn from the art of its picture on the battle's status page)
+                    let portrait = |c: &TileRef| index.asset(c.asset).id.starts_with("portrait/");
+                    if run >= 2
+                        && best.is_none_or(|(longest, held)| {
+                            run > longest || (run == longest && portrait(&candidate) && !portrait(&held))
+                        })
+                    {"""),
+])
+
 print("patch OK")
