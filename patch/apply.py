@@ -2518,4 +2518,13 @@ edit("crates/ssd-app/src/audio.rs", [
 ("const TARGET_MS: f32 = 120.0;", "pub(crate) const TARGET_MS: f32 = 120.0;"),
 ])
 
+# ---- zg：慢視窗幀的門檻 100 ms → 33 ms（兩個 60 Hz 畫格）：筆電的頓挫是 40～60 ms 的單幀，紀錄要寫出它們的分項 ----
+edit("crates/ssd-app/src/app.rs", [
+("const SLOW_FRAME: Duration = Duration::from_millis(100);", "const SLOW_FRAME: Duration = Duration::from_millis(33);"),
+("""        assert_eq!(slow_frame_line(&slow_cost(50)), None, "50 ms is not slow");
+        assert_eq!(slow_frame_line(&slow_cost(100)), None, "100 ms is not slow either");""",
+ """        assert_eq!(slow_frame_line(&slow_cost(20)), None, "20 ms is not slow");
+        assert_eq!(slow_frame_line(&slow_cost(33)), None, "33 ms is not slow either");"""),
+])
+
 print("patch OK")
