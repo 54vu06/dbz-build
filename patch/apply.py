@@ -1975,4 +1975,73 @@ edit(SNES + "ppu/sprites.rs", [
             0..=255 => {"""),
 ])
 
+# ---- 第十七輪（T60）u：診斷用 SSD_DMA_FRAMES＝「起幀-訖幀」（需同時開 SSD_DROP_LOG）：印出這些幀的每次 DMA 與 $2100 寫入 ----
+edit(SNES + "lib.rs", [
+("""    pub static FB_RELOAD: AtomicBool = AtomicBool::new(false);
+""",
+ """    pub static FB_RELOAD: AtomicBool = AtomicBool::new(false);
+    pub static LINE: AtomicU32 = AtomicU32::new(0);
+    pub static TRACE_FROM: AtomicU32 = AtomicU32::new(u32::MAX);
+    pub static TRACE_TO: AtomicU32 = AtomicU32::new(0);
+    /// Whether the frame now running is one `SSD_DMA_FRAMES` asks to trace.
+    pub fn tracing() -> bool {
+        let frame = FRAME.load(Ordering::Relaxed);
+        on() && frame >= TRACE_FROM.load(Ordering::Relaxed) && frame <= TRACE_TO.load(Ordering::Relaxed)
+    }
+"""),
+("""        if std::env::var_os("SSD_FB_RELOAD").is_some() {""",
+ """        if let Some((from, to)) = std::env::var("SSD_DMA_FRAMES").ok().and_then(|v| {
+            let (a, b) = v.split_once('-')?;
+            Some((a.trim().parse::<u32>().ok()?, b.trim().parse::<u32>().ok()?))
+        }) {
+            TRACE_FROM.store(from, Ordering::Relaxed);
+            TRACE_TO.store(to, Ordering::Relaxed);
+        }
+        if std::env::var_os("SSD_FB_RELOAD").is_some() {"""),
+])
+edit(SNES + "ppu/sprites.rs", [
+("""    pub(super) fn sprites_start_new_line(&mut self, scanline: u16, interlaced_odd_frame: bool) {
+""",
+ """    pub(super) fn sprites_start_new_line(&mut self, scanline: u16, interlaced_odd_frame: bool) {
+        crate::diag::LINE.store(u32::from(scanline), std::sync::atomic::Ordering::Relaxed);
+"""),
+])
+edit(SNES + "memory.rs", [
+("""                self.active_gpdma_channels = array::from_fn(|i| value.bit(i as u8));
+""",
+ """                self.active_gpdma_channels = array::from_fn(|i| value.bit(i as u8));
+                if value != 0 && crate::diag::tracing() {
+                    for ch in (0..8).filter(|&ch| value.bit(ch as u8)) {
+                        eprintln!(
+                            "DMA frame {} line {} pc {:06X} ch {ch} b 21{:02X} a {:02X}:{:04X} n {:04X} dir {:?}",
+                            crate::diag::FRAME.load(std::sync::atomic::Ordering::Relaxed),
+                            crate::diag::LINE.load(std::sync::atomic::Ordering::Relaxed),
+                            crate::diag::PC.load(std::sync::atomic::Ordering::Relaxed),
+                            self.dma_bus_b_address[ch],
+                            self.dma_bank[ch],
+                            self.gpdma_current_address[ch],
+                            self.gpdma_byte_counter[ch],
+                            self.dma_direction[ch]
+                        );
+                    }
+                }
+"""),
+])
+edit(SNES + "ppu/registers.rs", [
+("""        let prev_forced_blanking = self.forced_blanking;
+        let prev_brightness = self.brightness;
+""",
+ """        let prev_forced_blanking = self.forced_blanking;
+        let prev_brightness = self.brightness;
+        if crate::diag::tracing() {
+            eprintln!(
+                "INIDISP frame {} line {} pc {:06X} value {value:02X}",
+                crate::diag::FRAME.load(std::sync::atomic::Ordering::Relaxed),
+                crate::diag::LINE.load(std::sync::atomic::Ordering::Relaxed),
+                crate::diag::PC.load(std::sync::atomic::Ordering::Relaxed)
+            );
+        }
+"""),
+])
+
 print("patch OK")
