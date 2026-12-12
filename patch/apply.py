@@ -1929,4 +1929,50 @@ struct Worker {
     jobs: std::sync::mpsc::Sender<DrawJob>,"""),
 ])
 
+# ---- 第十七輪（T60）t：診斷＋試驗（開場拉帝茲特寫上方色條）----
+# 現象：開場每 8 幀，遊戲的 NMI 做完較多傳輸後才在第 1 條掃描線中途關掉強制空白，該幀第 5～7 線右側出現一排精靈碎片
+# （Rush 核心的原生畫面就有；RetroArch 沒有）。Rush 核心照硬體模型：顯示中關掉強制空白時，精靈掃描從「目前 OAM 位址」接續。
+# SSD_DROP_LOG 開啟時印出每次顯示中關掉強制空白的狀態；SSD_FB_RELOAD 開啟時，關掉的當下先把 OAM 位址重載成設定值（試驗）。
+edit(SNES + "lib.rs", [
+("""    pub static FRAME: AtomicU32 = AtomicU32::new(0);
+""",
+ """    pub static FRAME: AtomicU32 = AtomicU32::new(0);
+    pub static FB_RELOAD: AtomicBool = AtomicBool::new(false);
+    #[inline]
+    pub fn fb_reload() -> bool {
+        FB_RELOAD.load(Ordering::Relaxed)
+    }
+"""),
+("""        if std::env::var_os("SSD_DROP_LOG").is_some() {
+            ON.store(true, Ordering::Relaxed);
+        }""",
+ """        if std::env::var_os("SSD_DROP_LOG").is_some() {
+            ON.store(true, Ordering::Relaxed);
+        }
+        if std::env::var_os("SSD_FB_RELOAD").is_some() {
+            FB_RELOAD.store(true, Ordering::Relaxed);
+        }"""),
+])
+edit(SNES + "ppu/sprites.rs", [
+("""        let oam_idx = ((self.registers.oam_address >> 1) & 0x7F) as u8;
+        match dot {
+            0..=255 => {""",
+ """        if crate::diag::on() {
+            eprintln!(
+                "FBOFF frame {} line {} dot {dot} oam {:04X} reload {:04X} prio {:?}",
+                crate::diag::FRAME.load(std::sync::atomic::Ordering::Relaxed),
+                self.sprites.line,
+                self.registers.oam_address,
+                self.registers.oam_address_reload_value,
+                self.registers.obj_priority_mode
+            );
+        }
+        if crate::diag::fb_reload() {
+            self.registers.reload_oam_address();
+        }
+        let oam_idx = ((self.registers.oam_address >> 1) & 0x7F) as u8;
+        match dot {
+            0..=255 => {"""),
+])
+
 print("patch OK")
