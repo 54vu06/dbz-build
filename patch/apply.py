@@ -2529,4 +2529,26 @@ edit("crates/ssd-app/src/app.rs", [
         assert_eq!(slow_frame_line(&slow_cost(33)), None, "33 ms is not slow either");"""),
 ])
 
+# ---- zi：遊戲速度（tempo）下，一個視窗幀補跑的遊戲幀以約 10 ms 為上限（原本最多 8 幀＝3 倍速時 45 ms 的單幀頓挫，
+# 而且越補越慢）；追不上的時間由 wait 的「落後 5 個畫格就重來」放掉 ----
+edit("crates/ssd-app/src/app.rs", [
+("""            return (1 + owed as u32).min(CATCH_UP);
+        }""",
+ """            // (at a game speed a window frame catches up no more than TEMPO_CATCH_TIME of frames: eight of them were a
+            // 45 ms window frame at 3 times, the next one owing more still; what is not caught up is dropped by `wait`)
+            // (never under the speed's frames of a refresh and one more, or a 60 Hz screen never reaches the speed)
+            let cap = if let Some((frames, refreshes)) = self.tempo {
+                let fits = (TEMPO_CATCH_TIME.as_secs_f64() / self.cost.as_secs_f64().max(1e-5)) as u32;
+                fits.max(frames.div_ceil(refreshes.max(1)) + 1).clamp(1, CATCH_UP)
+            } else {
+                CATCH_UP
+            };
+            return (1 + owed as u32).min(cap);
+        }"""),
+("""const CATCH_UP: u32 = 8;""",
+ """const CATCH_UP: u32 = 8;
+/// The most time of frames a window frame runs to catch up at a game speed (see [`CATCH_UP`]).
+const TEMPO_CATCH_TIME: Duration = Duration::from_millis(10);"""),
+])
+
 print("patch OK")
