@@ -2804,4 +2804,33 @@ fn tempo_reached(noted: Option<(u32, Duration)>, asked: f64) -> f64 {
 /// Sets the window frame's battle speed ([`battle_tempo_now`])"""),
 ])
 
+# ---- zo：選單按鍵在幕後跑的那幾格（HD 選單忙碌或簾幕未落下），HD 畫面被拒絕時保留上一張 HD 畫面：
+# 原本會退回 PPU 的 256×224 原始畫面，視窗裡變成置中的小框約 1 秒（使用者 PC 錄影：開關戰鬥卡、能力、卡片時）。
+# 診斷（SSD_VIEW_LOG）：記下被拒絕的那格是保留還是退回、原因。
+edit("crates/ssd-app/src/app.rs", [
+("""    let Some(hd) = state.hd.as_mut() else { return };
+    hd.prepare_view(machine.wram(), state.video.narrow);""",
+ """    let Some(hd) = state.hd.as_mut() else { return };
+    // An HD menu at work (a press under way, or its curtain not down): the window shows the menu over the picture it
+    // keeps, so a frame the Enhanced picture refuses keeps the last picture rather than the PPU's 256-wide frame
+    let menu_held = hd.busy() || hd.driver().curtain() != Curtain::Down;
+    hd.prepare_view(machine.wram(), state.video.narrow);"""),
+("""        if matches!(draw, Draw::Again | Draw::Later | Draw::Next) && view.is_none() {
+            if matches!(draw, Draw::Later | Draw::Next) || state.held_picture {""",
+ """        if view.is_none() && (matches!(draw, Draw::Again | Draw::Later | Draw::Next) || menu_held) {
+            let keep = matches!(draw, Draw::Later | Draw::Next) || state.held_picture || menu_held;
+            if ssd_hd::world::view_log_on() {
+                ssd_hd::world::view_log(
+                    "refused",
+                    &format!(
+                        "{draw:?} keep {keep} (held {}, menu {menu_held}, log {:?}, has picture {})",
+                        state.held_picture,
+                        machine.frame_log().map(|log| log.complete),
+                        state.hd_view.is_some()
+                    ),
+                );
+            }
+            if keep {"""),
+])
+
 print("patch OK")
