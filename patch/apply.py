@@ -2513,10 +2513,10 @@ edit("crates/ssd-app/src/app.rs", [
         // field menu has it; a long window frame at a game speed still gets the sound of its time)
         // (a round not heard runs with the sound chip all but stopped, 1/64 of its clock: the music pauses behind the
         // curtain instead of jumping ahead by the frames not heard, seconds at a menu's press on the laptop's recording;
-        // the chip still answers the game's ports, only slower)
+        // the chip still answers the game's ports, only slower; the little it plays is kept, not dropped: dropped, the
+        // music skipped by as much, a tenth of a second at a field menu's press on this machine's own recording)
         let heard = round == 0 || audio.live_ms() < LOW_MS;
-        let mut quiet = NullAudio;
-        let sink: &mut dyn AudioSink = if heard { &mut *audio } else { &mut quiet };
+        let sink: &mut dyn AudioSink = &mut *audio;
         let apu = machine.apu_clock_ratio();
         if !heard {
             machine.set_apu_clock_ratio(apu.0 as u32, (apu.1 * 64) as u32);
