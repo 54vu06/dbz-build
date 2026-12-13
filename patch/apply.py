@@ -2511,15 +2511,16 @@ edit("crates/ssd-app/src/app.rs", [
         // frame, is about to run out (under LOW_MS): a queue merely short of its target is the normal state of a slow
         // machine, and hearing the rounds then plays the music behind the curtain fast, as the laptop's recording of the
         // field menu has it; a long window frame at a game speed still gets the sound of its time)
-        // (a round not heard runs with the sound chip all but stopped, 1/64 of its clock: the music pauses behind the
+        // (a round not heard runs with the sound chip all but stopped, 1/256 of its clock: the music pauses behind the
         // curtain instead of jumping ahead by the frames not heard, seconds at a menu's press on the laptop's recording;
         // the chip still answers the game's ports, only slower; the little it plays is kept, not dropped: dropped, the
-        // music skipped by as much, a tenth of a second at a field menu's press on this machine's own recording)
+        // music skipped by as much, a tenth of a second at a field menu's press on this machine's own recording; at 1/64 the
+        // kept sound of a 640-frame press, 170 ms, went past the queue's cap and was cut there)
         let heard = round == 0 || audio.live_ms() < LOW_MS;
         let sink: &mut dyn AudioSink = &mut *audio;
         let apu = machine.apu_clock_ratio();
         if !heard {
-            machine.set_apu_clock_ratio(apu.0 as u32, (apu.1 * 64) as u32);
+            machine.set_apu_clock_ratio(apu.0 as u32, (apu.1 * 256) as u32);
         }
         let ran = run_frames(state, machine, session, symbols, pad, sink, frames);
         if !heard {
