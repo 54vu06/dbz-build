@@ -2833,4 +2833,15 @@ edit("crates/ssd-app/src/app.rs", [
             if keep {"""),
 ])
 
+# ---- zp：幕後代按的音效靜音（7F:F2F5）只在簾幕沒拉起時：舞空術／降落／使用等「拉起簾幕、原版動畫可見」的流程，
+# 原本整段都靜音 → 降落時停止風聲的音效被 ROM 丟掉，風聲在降落後一直響（使用者 PC 錄影；bd9a389 起）。
+edit("crates/ssd-game/src/menu/driver.rs", [
+("""        let mute = u8::from(self.running.as_ref().is_some_and(|running| {
+            !(self.curtain == Curtain::Lifted && running.pace_when_lifted)
+        }));""",
+ """        // (a plan that lifted the curtain shows the original's own animation, Fly and Land among them: its sounds are
+        // heard, or the effect that ends one, the wind of Fly at its landing, is dropped and the wind plays on)
+        let mute = u8::from(self.running.is_some() && self.curtain != Curtain::Lifted);"""),
+])
+
 print("patch OK")
