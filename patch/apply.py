@@ -2873,4 +2873,28 @@ edit("crates/ssd-game/src/menu.rs", [
         labels"""),
 ])
 
+# ---- zr：角落頭像的調色盤照原版查 02:A284（頭像編號 × 2 → 09 bank 的調色盤；01:C79F），不再只認寫死的幾個：
+# 茲姆利 23、邁馬 24、卡魯科 54、丹丹 61 是 09:D220（納美克綠），原本都被畫成 09:D200 的人類膚色。
+edit("crates/ssd-catalogue/src/art.rs", [
+("""    let palette = match face {
+        0x35..=0x38 => 0x09_D300,
+        0x31 => 0x09_E300,
+        _ => rom.pointer(d::OBJECT_PORTRAIT_PALETTES + 2 * u32::from(palette_object), PALETTE_BANK)?,
+    };""",
+ """    // (the original's corner reads the palette of a face from the words at 02:A284, one per face index, in bank 09
+    // (01:C79F): the Namekians' faces have Piccolo's, Frieza's forms and Ginyu theirs)
+    let palette = match rom.pointer(FACE_PALETTES + 2 * u32::from(face), PALETTE_BANK) {
+        Ok(palette) if (0x09_8000..0x0A_0000).contains(&palette) => palette,
+        _ => match face {
+            0x35..=0x38 => 0x09_D300,
+            0x31 => 0x09_E300,
+            _ => rom.pointer(d::OBJECT_PORTRAIT_PALETTES + 2 * u32::from(palette_object), PALETTE_BANK)?,
+        },
+    };"""),
+("""const PICTURE_ENTRY: u32 = 3;""",
+ """const PICTURE_ENTRY: u32 = 3;
+/// The palette of each face of the corner: a word per face index, an address in bank 09 (`01:C79F`).
+const FACE_PALETTES: u32 = 0x02_A284;"""),
+])
+
 print("patch OK")
