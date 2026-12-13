@@ -2897,4 +2897,23 @@ edit("crates/ssd-catalogue/src/art.rs", [
 const FACE_PALETTES: u32 = 0x02_A284;"""),
 ])
 
+# ---- zs：角落頭像用頭像組的前半或後半，照原版查 02:A57C 的位元表（01:CA13，第 face/8 個位元組的 1<<(face&7) 位元），
+# 不再只認寫死的幾個：茲姆利 23、卡魯科 54 是後半（原版畫面對照：23 與 24 同一張臉、54 是橘底那張）。
+edit("crates/ssd-catalogue/src/art.rs", [
+("""    let half = u8::from(SECOND_FACE_PICTURES.contains(&face));
+    let cells = if half == 0 { &PICTURE } else { &SECOND_PICTURE };
+    picture(rom, &set, ("face_portrait_pointers", face), palette, cells, half)""",
+ """    // (the original's corner takes the half from the bits at 02:A57C, one per face index (01:CA13))
+    let half = match rom.u8(FACE_HALVES + u32::from(face / 8)) {
+        Ok(byte) => (byte >> (face % 8)) & 1,
+        Err(_) => u8::from(SECOND_FACE_PICTURES.contains(&face)),
+    };
+    let cells = if half == 0 { &PICTURE } else { &SECOND_PICTURE };
+    picture(rom, &set, ("face_portrait_pointers", face), palette, cells, half)"""),
+("""const FACE_PALETTES: u32 = 0x02_A284;""",
+ """const FACE_PALETTES: u32 = 0x02_A284;
+/// Which half of its set each face of the corner shows: a bit per face index (`01:CA13`).
+const FACE_HALVES: u32 = 0x02_A57C;"""),
+])
+
 print("patch OK")
