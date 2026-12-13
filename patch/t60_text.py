@@ -48,6 +48,10 @@ ADD = [
     ('battle:500', '「呀啊—啊——！！！」', 'T60 悟空變身吶喊（07:FE20）'),
     ('battle:501', '我就是來自地球的超級\\n賽亞人——孫悟空！！！{auto}', 'T60 悟空變身氣場頁（07:FEA0）'),
     ('battle:503', '{name:1}的\\n界王拳·龜派氣功！！{auto}', 'T60 無倍數界王拳·龜派氣功（07:FE40）'),
+    # 2026-12-14 使用者指定：我方弗力札戰後變身，訊息 103「被打倒了」改依形態（rush_port\fix_frzcap.py，05:A4B6→23:9780）
+    ('battle:504', '弗力札\\n變身成第二型態了！', 'T60 弗力札第一次變身（35→36）'),
+    ('battle:505', '弗力札\\n變身成第三型態了！', 'T60 弗力札第二次變身（36→37）'),
+    ('battle:506', '弗力札\\n變身成最終型態了！', 'T60 弗力札第三次變身（37→38）'),
 ]
 
 
@@ -80,7 +84,7 @@ def zh(text):
         while out and out[-1] == '':
             out.pop()
         out.append('\t'.join([k, v, note]))
-    out.insert(1, '# T60 版修改（2026-12-09）：名稱改用 RetroArch 核心 c12z 的譯名，補魔改新增台詞 battle:496-503；其餘為原譯文。')
+    out.insert(1, '# T60 版修改（2026-12-09）：名稱改用 RetroArch 核心 c12z 的譯名，補魔改新增台詞 battle:496-506；其餘為原譯文。')
     return '\n'.join(out) + '\n'
 
 
@@ -91,7 +95,7 @@ def hk(text):
     for k, v, note in ADD:
         assert k not in seen
         out.append('\t'.join([k, v, note]))
-    out.insert(1, '# T60 版修改：補魔改新增台詞 battle:496-503（與 zh-tw 相同）。')
+    out.insert(1, '# T60 版修改：補魔改新增台詞 battle:496-506（與 zh-tw 相同）。')
     return '\n'.join(out) + '\n'
 
 
