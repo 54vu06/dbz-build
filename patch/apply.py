@@ -2844,4 +2844,33 @@ edit("crates/ssd-game/src/menu/driver.rs", [
         let mute = u8::from(self.running.is_some() && self.curtain != Curtain::Lifted);"""),
 ])
 
+# ---- zq：頭像表沒登記的角色（T60 的茲姆利 23、邁馬 24、卡魯科 54 等），改讀隊伍記錄第 2 個位元組（原版地圖角落的讀法）。
+# 使用者回報：第八人以後地圖角落與能力頁頭像全黑（CHARACTER_FACES 這幾格是 None）。
+edit("crates/ssd-game/src/menu.rs", [
+("""        self.labels.characters.get(usize::from(character)).and_then(|label| label.face)
+    }""",
+ """        // (a character the catalogue knows no face for, Tsumuri, Maima and T60's newcomers among them, has the face the
+        // original's corner draws: the unit byte of its party record)
+        self.labels
+            .characters
+            .get(usize::from(character))
+            .and_then(|label| label.face)
+            .or_else(|| self.record_of(character).and_then(|record| self.byte(record + RECORD_UNIT)))
+    }"""),
+("""        let mut labels = self.labels.clone();
+        if let Some(label) = labels.characters.get_mut(usize::from(T60_FRIEZA)) {
+            label.face = self.face_of(T60_FRIEZA);
+        }
+        labels""",
+ """        let mut labels = self.labels.clone();
+        for (index, label) in labels.characters.iter_mut().enumerate() {
+            if let Ok(character) = u8::try_from(index)
+                && (character == T60_FRIEZA || label.face.is_none())
+            {
+                label.face = self.face_of(character);
+            }
+        }
+        labels"""),
+])
+
 print("patch OK")
