@@ -3760,7 +3760,7 @@ edit("crates/ssd-hd/src/translate.rs", [
             draw_chase_damage(&self.overlay, target, cells, &rows, window_x);
         }
         if !self.objects.numbers.is_empty() {
-            draw_wide_numbers(target, cells, &rows, window_x, &self.objects.numbers, &log.vram, (&frame.pixels, frame.width));
+            draw_wide_numbers(target, cells, &rows, window_x, &self.objects.numbers);
         }"""),
 ("""/// Draws the translation of the chase's damage label (`screen:chase_damage`) where `rows` show it""",
 """/// The tile of the digit 9 on the original's tile screens (`$80 + 9`): a number of 10,000,000 or more shows as seven.
@@ -3777,8 +3777,6 @@ fn draw_wide_numbers(
     rows: &[TileRow],
     window_x: i32,
     numbers: &[(u16, u32)],
-    vram: &[u16],
-    (frame, frame_width): (&[Color], usize),
 ) {
     for &(offset, value) in numbers.iter().filter(|(_, value)| *value >= SHOWN_WIDE) {
         let (map_row, map_col) = ((offset / 64) % 32, (offset % 64) / 2);
@@ -3801,105 +3799,42 @@ fn draw_wide_numbers(
             else {
                 continue;
             };
-            let mid = most(on_run.iter().map(|cell| cell.mid)).unwrap_or(ink);
-            // (the colour each colour index of the characters shows: the original's picture of the nines, before
-            // they are covered)
-            let nine = digit_pixels(vram, row.char_base, 9);
-            let mut seen: [Vec<[u8; 3]>; 4] = Default::default();
-            for cell in 0..SHOWN_CELLS as i32 {
-                for (r, line) in nine.iter().enumerate() {
-                    for (c, &index) in line.iter().enumerate() {
-                        let (x, y) = (x0 + 8 * cell + c as i32, y + r as i32);
-                        if x >= 0 && y >= 0 && (x as usize) < frame_width
-                            && let Some(colour) = frame.get(y as usize * frame_width + x as usize)
-                        {
-                            seen[usize::from(index)].push([colour.r, colour.g, colour.b]);
+            target.fill((x0, y), (x0 + width, y + 8), paper);
+            clear_rim(target, (x0, y), (x0 + width, y + 8), paper, ink);
+            let text = value.to_string();
+            let pitch = width as f32 / text.len() as f32;
+            let s = target.scale;
+            let margin = crate::font::MARGIN as i32;
+            for (k, ch) in text.chars().enumerate() {
+                // (the HD text font's glyph, as the other digits are drawn, narrowed to the pitch)
+                let Some((w, h, alpha)) = crate::font::narrow_mask(s, ch, pitch / 8.0) else { continue };
+                let left = ((x0 as f32 + pitch * k as f32 - margin as f32) * s as f32).round() as i32;
+                let top = (y - margin) * s as i32;
+                for my in 0..h {
+                    for mx in 0..w {
+                        let a = u32::from(alpha[my * w + mx]);
+                        if a == 0 {
+                            continue;
                         }
+                        target.blend_pixel_hd((left + mx as i32, top + my as i32), ink, a);
                     }
                 }
             }
-            let shows: [[u8; 3]; 4] = std::array::from_fn(|index| {
-                most(seen[index].iter().copied()).unwrap_or(if index == 0 { paper } else { mid })
-            });
-            let _ = ink;
-            target.fill((x0, y), (x0 + width, y + 8), paper);
-            clear_rim(target, (x0, y), (x0 + width, y + 8), paper, ink);
-            draw_digits(target, (x0, y), width, &value.to_string(), row.char_base, vram, paper, shows);
         }
     }
 }
 
-/// The colour indexes of the 2-bit character of the digit `digit` (`$80 + digit`) at `char_base`, by row and column.
-fn digit_pixels(vram: &[u16], char_base: u16, digit: u8) -> [[u8; 8]; 8] {
-    let address = usize::from(char_base.wrapping_add((0x80 + u16::from(digit)) * 8));
-    std::array::from_fn(|r| {
-        let word = vram.get((address + r) & 0x7FFF).copied().unwrap_or(0);
-        std::array::from_fn(|c| {
-            let bit = 7 - c;
-            u8::from((word >> bit) & 1 != 0) | u8::from((word >> (bit + 8)) & 1 != 0) << 1
-        })
-    })
-}
-
-/// Draws `text` (digits) in the original's digit characters, side by side across `width` pixels from `(x0, y)` (1x),
-/// each narrowed so that all of them fit with a pixel between them: a column of a character covers a fraction of the
-/// HD pixels it spans, blended over the paper. `shows` is the colour each colour index of the characters shows; the
-/// columns of a character with none but `paper` are left out of its width.
-#[allow(clippy::too_many_arguments)]
-fn draw_digits(
-    target: &mut Target<'_>,
-    (x0, y): (i32, i32),
-    width: i32,
-    text: &str,
-    char_base: u16,
-    vram: &[u16],
-    paper: [u8; 3],
-    shows: [[u8; 3]; 4],
-) {
-    let is_ink: [bool; 4] = std::array::from_fn(|index| shows[index] != paper);
-    let colour_of = |c: u8| shows[usize::from(c)];
-    let digits: Vec<u8> = text.bytes().filter(u8::is_ascii_digit).map(|b| b - b'0').collect();
-    if digits.is_empty() {
-        return;
-    }
-    let s = target.scale as f32;
-    let pitch = width as f32 / digits.len() as f32;
-    let (w, h) = (target.width as i32, target.height() as i32);
-    for (k, &digit) in digits.iter().enumerate() {
-        let pixels = digit_pixels(vram, char_base, digit);
-        let used: Vec<usize> = (0..8).filter(|&c| pixels.iter().any(|row| is_ink[usize::from(row[c])])).collect();
-        let (Some(&first), Some(&last)) = (used.first(), used.last()) else { continue };
-        let columns = (last - first + 1) as f32;
-        let column = (pitch - 1.0).min(columns) / columns;
-        let left = x0 as f32 + pitch * k as f32 + (pitch - column * columns) / 2.0;
-        let (from, to) = ((left * s).floor() as i32, ((left + column * columns) * s).ceil() as i32);
-        for (r, line) in pixels.iter().enumerate() {
-            for hy in (y * s as i32 + r as i32 * s as i32)..(y * s as i32 + (r as i32 + 1) * s as i32) {
-                if !(0..h).contains(&hy) {
-                    continue;
-                }
-                for hx in from.max(0)..to.min(w) {
-                    let (a, b) = (hx as f32 / s - left, (hx + 1) as f32 / s - left);
-                    let mut sum = [0.0_f32; 3];
-                    let mut covered = 0.0_f32;
-                    for c in 0..columns as usize {
-                        let (c0, c1) = (c as f32 * column, (c + 1) as f32 * column);
-                        let part = (b.min(c1) - a.max(c0)).max(0.0) / (b - a);
-                        if part > 0.0 {
-                            let rgb = colour_of(line[first + c]);
-                            for n in 0..3 {
-                                sum[n] += part * f32::from(rgb[n]);
-                            }
-                            covered += part;
-                        }
-                    }
-                    let at = (hy as usize * target.width + hx as usize) * 4;
-                    for n in 0..3 {
-                        let value = sum[n] + (1.0 - covered) * f32::from(paper[n]);
-                        target.rgba[at + n] = value.round().clamp(0.0, 255.0) as u8;
-                    }
-                }
-            }
+impl Target<'_> {
+    /// Blends `colour` over the HD pixel `(x, y)` with the coverage `alpha` (0 to 255).
+    fn blend_pixel_hd(&mut self, (x, y): (i32, i32), colour: [u8; 3], alpha: u32) {
+        let (w, h) = (self.width as i32, self.height() as i32);
+        if !(0..w).contains(&x) || !(0..h).contains(&y) {
+            return;
+        }
+        let at = (y as usize * self.width + x as usize) * 4;
+        for n in 0..3 {
+            let under = u32::from(self.rgba[at + n]);
+            self.rgba[at + n] = ((under * (255 - alpha) + u32::from(colour[n]) * alpha + 127) / 255) as u8;
         }
     }
 }
@@ -4079,6 +4014,56 @@ fn diag_poses(stats: &[PoseStat], sprites: &[poses::Sprite], cgram: &[u16]) {
 /// What one pose of a frame came to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PoseStat {"""),
+])
+
+# ---- 8 位數 BP：HD 文字字型（Share Tech Mono）的數字縮窄版 ----
+edit("crates/ssd-hd/src/font.rs", [
+("""fn dilate(canvas: &[f32], width: usize, height: usize, reach_x: usize, reach_y: usize) -> Vec<f32> {""",
+"""/// The mask of the one-tile glyph of `character` in the HD text font at `scale`, as [`Font`] makes it (the same size
+/// and cell place) but `narrow` times as wide (`(w, h, alpha)`): the eight digits of a number drawn over seven cells.
+pub(crate) fn narrow_mask(scale: usize, character: char, narrow: f32) -> Option<(usize, usize, Vec<u8>)> {
+    static FACE: OnceLock<Option<FontRef<'static>>> = OnceLock::new();
+    let face = FACE.get_or_init(|| FontRef::try_from_slice(SHARE_TECH_MONO).ok()).as_ref()?;
+    let (w, h) = ((8 + 2 * MARGIN) * scale, (8 + 2 * MARGIN) * scale);
+    let per_pixel = SAMPLES.div_ceil(scale);
+    let samples = scale * per_pixel;
+    let (canvas_w, canvas_h) = (w * per_pixel, h * per_pixel);
+    let mut canvas = vec![0_f32; canvas_w * canvas_h];
+    let units = face.units_per_em()?;
+    let em = EM * samples as f32;
+    let height = em * face.height_unscaled() / units;
+    let px = PxScale { x: height * STRETCH * narrow, y: height };
+    let glyph = face.glyph_id(character).with_scale_and_position(
+        px,
+        point((MARGIN as f32 + ORIGIN_X * narrow) * samples as f32, (MARGIN as f32 + BASELINE) * samples as f32),
+    );
+    if let Some(outlined) = face.outline_glyph(glyph) {
+        let bounds = outlined.px_bounds();
+        outlined.draw(|x, y, coverage| {
+            let (x, y) = (x as i32 + bounds.min.x as i32, y as i32 + bounds.min.y as i32);
+            if (0..canvas_w as i32).contains(&x) && (0..canvas_h as i32).contains(&y) {
+                canvas[y as usize * canvas_w + x as usize] = coverage;
+            }
+        });
+    }
+    let thick = dilate(&canvas, canvas_w, canvas_h, 1, 1);
+    let mut alpha = vec![0_u8; w * h];
+    let area = (per_pixel * per_pixel) as f32;
+    for y in 0..h {
+        for x in 0..w {
+            let mut sum = 0.0;
+            for sy in 0..per_pixel {
+                for sx in 0..per_pixel {
+                    sum += thick[(y * per_pixel + sy) * canvas_w + x * per_pixel + sx];
+                }
+            }
+            alpha[y * w + x] = (sum / area * 255.0 + 0.5).min(255.0) as u8;
+        }
+    }
+    Some((w, h, alpha))
+}
+
+fn dilate(canvas: &[f32], width: usize, height: usize, reach_x: usize, reach_y: usize) -> Vec<f32> {"""),
 ])
 
 print("patch OK")
