@@ -3760,7 +3760,7 @@ edit("crates/ssd-hd/src/translate.rs", [
             draw_chase_damage(&self.overlay, target, cells, &rows, window_x);
         }
         if !self.objects.numbers.is_empty() {
-            draw_wide_numbers(target, cells, &rows, window_x, &self.objects.numbers, &log.vram);
+            draw_wide_numbers(target, cells, &rows, window_x, &self.objects.numbers, &log.vram, (&frame.pixels, frame.width));
         }"""),
 ("""/// Draws the translation of the chase's damage label (`screen:chase_damage`) where `rows` show it""",
 """/// The tile of the digit 9 on the original's tile screens (`$80 + 9`): a number of 10,000,000 or more shows as seven.
@@ -3778,6 +3778,7 @@ fn draw_wide_numbers(
     window_x: i32,
     numbers: &[(u16, u32)],
     vram: &[u16],
+    (frame, frame_width): (&[Color], usize),
 ) {
     for &(offset, value) in numbers.iter().filter(|(_, value)| *value >= SHOWN_WIDE) {
         let (map_row, map_col) = ((offset / 64) % 32, (offset % 64) / 2);
@@ -3801,10 +3802,29 @@ fn draw_wide_numbers(
                 continue;
             };
             let mid = most(on_run.iter().map(|cell| cell.mid)).unwrap_or(ink);
+            // (the colour each colour index of the characters shows: the original's picture of the nines, before
+            // they are covered)
+            let nine = digit_pixels(vram, row.char_base, 9);
+            let mut seen: [Vec<[u8; 3]>; 4] = Default::default();
+            for cell in 0..SHOWN_CELLS as i32 {
+                for (r, line) in nine.iter().enumerate() {
+                    for (c, &index) in line.iter().enumerate() {
+                        let (x, y) = (x0 + 8 * cell + c as i32, y + r as i32);
+                        if x >= 0 && y >= 0 && (x as usize) < frame_width
+                            && let Some(colour) = frame.get(y as usize * frame_width + x as usize)
+                        {
+                            seen[usize::from(index)].push([colour.r, colour.g, colour.b]);
+                        }
+                    }
+                }
+            }
+            let shows: [[u8; 3]; 4] = std::array::from_fn(|index| {
+                most(seen[index].iter().copied()).unwrap_or(if index == 0 { paper } else { mid })
+            });
+            let _ = ink;
             target.fill((x0, y), (x0 + width, y + 8), paper);
             clear_rim(target, (x0, y), (x0 + width, y + 8), paper, ink);
-            let nine_mask = most(on_run.iter().map(|cell| cell.mask)).unwrap_or(0);
-            draw_digits(target, (x0, y), width, &value.to_string(), row.char_base, vram, [paper, ink, mid], nine_mask);
+            draw_digits(target, (x0, y), width, &value.to_string(), row.char_base, vram, paper, shows);
         }
     }
 }
@@ -3823,9 +3843,8 @@ fn digit_pixels(vram: &[u16], char_base: u16, digit: u8) -> [[u8; 8]; 8] {
 
 /// Draws `text` (digits) in the original's digit characters, side by side across `width` pixels from `(x0, y)` (1x),
 /// each narrowed so that all of them fit with a pixel between them: a column of a character covers a fraction of the
-/// HD pixels it spans, blended over the paper. `colours` are the paper, the ink and the colour of a pixel neither; a
-/// colour index of the characters is the ink's when most of the 9's pixels of that index are in `nine_mask` (the ink
-/// pixels of a 9 on the screen, bit `8 * row + column`), the paper's when none is.
+/// HD pixels it spans, blended over the paper. `shows` is the colour each colour index of the characters shows; the
+/// columns of a character with none but `paper` are left out of its width.
 #[allow(clippy::too_many_arguments)]
 fn draw_digits(
     target: &mut Target<'_>,
@@ -3834,28 +3853,11 @@ fn draw_digits(
     text: &str,
     char_base: u16,
     vram: &[u16],
-    [paper, ink, mid]: [[u8; 3]; 3],
-    nine_mask: u64,
+    paper: [u8; 3],
+    shows: [[u8; 3]; 4],
 ) {
-    let nine = digit_pixels(vram, char_base, 9);
-    let (mut inked, mut all) = ([0_usize; 4], [0_usize; 4]);
-    for (r, line) in nine.iter().enumerate() {
-        for (c, &index) in line.iter().enumerate() {
-            all[usize::from(index)] += 1;
-            inked[usize::from(index)] += usize::from(nine_mask >> (8 * r + c) & 1 != 0);
-        }
-    }
-    let role: [[u8; 3]; 4] = std::array::from_fn(|index| {
-        if 2 * inked[index] > all[index] {
-            ink
-        } else if inked[index] == 0 {
-            paper
-        } else {
-            mid
-        }
-    });
-    let is_ink: [bool; 4] = std::array::from_fn(|index| role[index] != paper);
-    let colour_of = |c: u8| role[usize::from(c)];
+    let is_ink: [bool; 4] = std::array::from_fn(|index| shows[index] != paper);
+    let colour_of = |c: u8| shows[usize::from(c)];
     let digits: Vec<u8> = text.bytes().filter(u8::is_ascii_digit).map(|b| b - b'0').collect();
     if digits.is_empty() {
         return;
