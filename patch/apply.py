@@ -3451,4 +3451,56 @@ fn patch_any("""),
     ]"""),
 ])
 
+# ---- 2026-12-14：讀檔綁定存檔欄時，兩欄的道具清單與金錢相同會綁到第一欄 ----
+# 讀取 02 欄卻套用 01 欄的背包、作弊與自由成長（寬 BP、等級）狀態。改為在符合的欄位中，挑存檔影像
+# （WRAM 7E:2800 起 IMAGE_LEN 位元組，遊戲讀檔時剛複製進來）與 WRAM 相同位元組最多的一欄。
+edit("crates/ssd-game/src/menu/keeper.rs", [
+("""        let matched = sram.and_then(|sram| {
+            (0..3_u8)
+                .find(|&slot| good(sram, slot) && slot_matches(sram, slot, wram))
+                .map(|slot| (slot, checksum_of(sram, slot)))
+        });""",
+"""        let matched = sram.and_then(|sram| {
+            loaded_slot(sram, wram).map(|slot| (slot, checksum_of(sram, slot)))
+        });"""),
+("""        let copied = continued.then_some(sram).flatten().and_then(|sram| {
+            (0..3_u8)
+                .find(|&slot| good(sram, slot) && slot_matches(sram, slot, wram))
+                .map(|slot| Save { slot, checksum: checksum_of(sram, slot) })
+        });""",
+"""        let copied = continued.then_some(sram).flatten().and_then(|sram| {
+            loaded_slot(sram, wram).map(|slot| Save { slot, checksum: checksum_of(sram, slot) })
+        });"""),
+("""                let slot =
+                    (0..3_u8).find(|&slot| good(sram, slot) && slot_matches(sram, slot, wram))?;""",
+"""                let slot = loaded_slot(sram, wram)?;"""),
+("""/// Whether the save slot holds the game's list and money: the count, the entries and their state
+/// words, and the money, as work RAM has them when the game runs on the save.
+fn slot_matches(""",
+"""/// The good slot whose list and money work RAM has ([`slot_matches`]); of two or three such slots (the same list and money
+/// saved twice), the one whose image (`$7E:2800`, which the game copies the loaded slot to) has the most bytes of work RAM's,
+/// the first of equals. Taking the first match bound a load of slot 2 to slot 1 when both had the same list and money.
+fn loaded_slot(sram: &[u8], wram: &[u8]) -> Option<u8> {
+    let image_in_wram = (0x7E_2800 - 0x7E_0000) as usize;
+    let score = |slot: u8| -> usize {
+        let base = SLOT_BASES[usize::from(slot)];
+        let saved = sram.get(base..base + IMAGE_LEN).unwrap_or(&[]);
+        let live = wram.get(image_in_wram..image_in_wram + IMAGE_LEN).unwrap_or(&[]);
+        saved.iter().zip(live).filter(|(a, b)| a == b).count()
+    };
+    let mut best: Option<(u8, usize)> = None;
+    for slot in (0..3_u8).filter(|&slot| good(sram, slot) && slot_matches(sram, slot, wram)) {
+        let here = score(slot);
+        if best.is_none_or(|(_, top)| here > top) {
+            best = Some((slot, here));
+        }
+    }
+    best.map(|(slot, _)| slot)
+}
+
+/// Whether the save slot holds the game's list and money: the count, the entries and their state
+/// words, and the money, as work RAM has them when the game runs on the save.
+fn slot_matches("""),
+])
+
 print("patch OK")
