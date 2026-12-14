@@ -3038,4 +3038,29 @@ edit("crates/ssd-menus/src/cheats.rs", [
  "/// The number of characters a Z card can be for (character ids 0 to 14: the party's twelve, then T60's 12, Frieza 13, Ginyu 14).\npub const CHARACTERS: u8 = 15;"),
 ])
 
+# ---- 存檔編輯器與養成版相容（2026-12-14 使用者要求測試相容性後恢復編輯器）----
+# 1. 道具狀態字 item_extra：養成版由 7E:2BA0 搬到 7E:2C80（影像 +$480，見第四輪），影像 +$3A0 起是養成版自己的資料；
+#    編輯器寫回時若照原版位置寫 +$3A0，會打亂那 48 位元組（實測確認）。
+edit("crates/ssd-save/src/slot.rs", [
+("const ITEM_WORDS: usize = 0x3A0;", "const ITEM_WORDS: usize = 0x480;"),
+])
+# 2. 自由成長資料包延伸等級：遊戲端（mods/levels.rs has_level_slot）延伸 0–7 號與弗力札 13、基紐 14；編輯器與狀態頁原本只認 0–7。
+edit("crates/ssd-menus/src/saveedit.rs", [
+("        self.level_cap.is_some()\n            && id < EXTENDED_IDS\n",
+ "        self.level_cap.is_some()\n            && (id < EXTENDED_IDS || id == 13 || id == 14)\n"),
+])
+edit("crates/ssd-game/src/menu/status.rs", [
+("        if character >= EXTENDED_IDS || level >= cap {",
+ "        if !(character < EXTENDED_IDS || character == 13 || character == 14) || level >= cap {"),
+])
+# 3. 隊伍人數上限：養成版 12 人（標頭原寫死 /9）。
+edit("crates/ssd-menus/src/saveedit/draw.rs", [
+('    let count = format!("{in_party}/9");', '    let count = format!("{in_party}/12");'),
+])
+
+# 4. 標題畫面提示框：原位置（y 650）會蓋住養成版標題的「BY SIRYOINK」，下移到其下方空白（遊戲畫面底邊 760 之內）。
+edit("crates/ssd-menus/src/saveedit/draw.rs", [
+("    let rect = Rect::new(500.0, 650.0, 280.0, 46.0);", "    let rect = Rect::new(500.0, 713.0, 280.0, 46.0);"),
+])
+
 print("patch OK")
