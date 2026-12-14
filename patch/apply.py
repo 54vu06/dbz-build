@@ -3803,7 +3803,8 @@ fn draw_wide_numbers(
             let mid = most(on_run.iter().map(|cell| cell.mid)).unwrap_or(ink);
             target.fill((x0, y), (x0 + width, y + 8), paper);
             clear_rim(target, (x0, y), (x0 + width, y + 8), paper, ink);
-            draw_digits(target, (x0, y), width, &value.to_string(), row.char_base, vram, [paper, ink, mid]);
+            let nine_mask = most(on_run.iter().map(|cell| cell.mask)).unwrap_or(0);
+            draw_digits(target, (x0, y), width, &value.to_string(), row.char_base, vram, [paper, ink, mid], nine_mask);
         }
     }
 }
@@ -3822,8 +3823,10 @@ fn digit_pixels(vram: &[u16], char_base: u16, digit: u8) -> [[u8; 8]; 8] {
 
 /// Draws `text` (digits) in the original's digit characters, side by side across `width` pixels from `(x0, y)` (1x),
 /// each narrowed so that all of them fit with a pixel between them: a column of a character covers a fraction of the
-/// HD pixels it spans, blended over the paper. `colours` are the paper, the ink (the colour most of the 9's pixels
-/// have) and the colour of the character's other pixels.
+/// HD pixels it spans, blended over the paper. `colours` are the paper, the ink and the colour of a pixel neither; a
+/// colour index of the characters is the ink's when most of the 9's pixels of that index are in `nine_mask` (the ink
+/// pixels of a 9 on the screen, bit `8 * row + column`), the paper's when none is.
+#[allow(clippy::too_many_arguments)]
 fn draw_digits(
     target: &mut Target<'_>,
     (x0, y): (i32, i32),
@@ -3832,14 +3835,27 @@ fn draw_digits(
     char_base: u16,
     vram: &[u16],
     [paper, ink, mid]: [[u8; 3]; 3],
+    nine_mask: u64,
 ) {
     let nine = digit_pixels(vram, char_base, 9);
-    let mut counts = [0_usize; 4];
-    for &c in nine.iter().flatten() {
-        counts[usize::from(c)] += 1;
+    let (mut inked, mut all) = ([0_usize; 4], [0_usize; 4]);
+    for (r, line) in nine.iter().enumerate() {
+        for (c, &index) in line.iter().enumerate() {
+            all[usize::from(index)] += 1;
+            inked[usize::from(index)] += usize::from(nine_mask >> (8 * r + c) & 1 != 0);
+        }
     }
-    let main = (1..4).max_by_key(|&c| counts[c]).unwrap_or(1) as u8;
-    let colour_of = |c: u8| if c == 0 { paper } else if c == main { ink } else { mid };
+    let role: [[u8; 3]; 4] = std::array::from_fn(|index| {
+        if 2 * inked[index] > all[index] {
+            ink
+        } else if inked[index] == 0 {
+            paper
+        } else {
+            mid
+        }
+    });
+    let is_ink: [bool; 4] = std::array::from_fn(|index| role[index] != paper);
+    let colour_of = |c: u8| role[usize::from(c)];
     let digits: Vec<u8> = text.bytes().filter(u8::is_ascii_digit).map(|b| b - b'0').collect();
     if digits.is_empty() {
         return;
@@ -3849,7 +3865,7 @@ fn draw_digits(
     let (w, h) = (target.width as i32, target.height() as i32);
     for (k, &digit) in digits.iter().enumerate() {
         let pixels = digit_pixels(vram, char_base, digit);
-        let used: Vec<usize> = (0..8).filter(|&c| pixels.iter().any(|row| row[c] != 0)).collect();
+        let used: Vec<usize> = (0..8).filter(|&c| pixels.iter().any(|row| is_ink[usize::from(row[c])])).collect();
         let (Some(&first), Some(&last)) = (used.first(), used.last()) else { continue };
         let columns = (last - first + 1) as f32;
         let column = (pitch - 1.0).min(columns) / columns;
@@ -4034,14 +4050,17 @@ fn diag_poses(stats: &[PoseStat], sprites: &[poses::Sprite], cgram: &[u16]) {
         let _ = writeln!(text, "P {stat:?}");
     }
     let Ok(mut last) = LAST.lock() else { return };
-    if *last == text || COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= 80 {
+    if *last == text {
         return;
     }
+    let count = COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let mut colours = String::new();
     for c in cgram {
         let _ = write!(colours, "{c:04x} ");
     }
-    eprintln!("POSEDIAG begin\\nC {colours}\\n{text}POSEDIAG end");
+    if let Some(path) = std::env::var_os("SSD_POSE_DIAG") {
+        let _ = std::fs::write(path, format!("POSEDIAG {count}\\nC {colours}\\n{text}"));
+    }
     *last = text;
 }
 
