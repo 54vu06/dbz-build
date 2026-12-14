@@ -863,9 +863,10 @@ const T60_RECORD_RESTORED: u32 = 0x22_A319;
 /// T60's flags of the snapshot backups (`$A5`: backed up).
 const T60_BACKUP_FLAGS: u32 = 0x7F_9C80;
 const BACKED_UP: u8 = 0xA5;
-/// The units whose snapshot T60 keeps a tenth of the BP of (below 9,999,999; none at or above it), and T60's top BP.
+/// The units whose snapshot T60 keeps a tenth of the BP of (below 16,777,215; none at or above it), and T60's top BP (the ROM's
+/// cap, raised from 9,999,999 to the record's 24 bits).
 const TENTH_UNITS: [u8; 3] = [0x10, 0x11, 0x4D];
-const T60_BP_TOP: u64 = 9_999_999;
+const T60_BP_TOP: u64 = 0xFF_FFFF;
 /// The high parts of T60's backups: the block's bytes from `+0x8C`, outside the saved ones and the scratch, with a marker of
 /// their own (`SSDt`, as the power-on fill of work RAM is random): ten party slots, then fifteen snapshots.
 const T60_AREA_MARKER: u32 = BLOCK + 0x8C;
@@ -1139,7 +1140,7 @@ edit("crates/ssd-game/src/mods.rs", [
 edit("crates/ssd-game/src/mods/bp_kaioken.rs", [
 ("""/// `05:9D3D`: the store of the restore's low word""",
  """/// T60: the boost's last add is T60's (`05:ABD8` calls `22:E3E0` and returns at `05:ABDC`), so `05:ABE3` is never reached.
-/// `22:E410`, the end of T60's add: below 9,999,999 T60's own result (the sum, at most 9,999,999), else the 40-bit sum.
+/// `22:E410`, the end of T60's add: the 40-bit sum (T60's own add caps only past the record's 24 bits).
 fn t60_boost_end_wrapper(ctx: &mut Ctx<'_>) {
     let multiplier = ctx.read8(MULTIPLIER);
     if multiplier != 0
@@ -1149,8 +1150,7 @@ fn t60_boost_end_wrapper(ctx: &mut Ctx<'_>) {
     {
         let old = wide(read24(ctx, PRE_BOOST_LOW), ctx.read16(PRE_BOOST_HIGH));
         let sum = boosted(old, multiplier);
-        let new = if old < 9_999_999 { sum.min(9_999_999) } else { sum };
-        let (low, top) = split(new);
+        let (low, top) = split(sum);
         write24(ctx, record + 0x07, low);
         ctx.write16(high, top);
     }
@@ -3162,6 +3162,59 @@ fn trial_win(ctx: &mut Ctx<'_>) {
         ctx.set_x(goku);
         ctx.set_y(goku);
         ctx.resume_at(TRIAL_WIN_DONE);"""),
+])
+
+# ---- 2026-12-14：BP 上限 9,999,999 → 16,777,215，原版畫面顯示封頂 9,999,999（ROM fix_bp_cap.py 的 Rush 對應）----
+# - 界王拳（上方 t60_boost_end_wrapper）與悟飯形態 1/10 快照門檻（T60_BP_TOP）已改成新上限。
+# - 自由成長的寬 BP（高位不為 0）在原版圖塊畫面（戰鬥 HUD、選單）原本只顯示低 24 位元：數字轉換（06:E969）時，
+#   若輸入剛好是某筆有高位紀錄的低 24 位元，改當成 16,777,215 轉換，ROM 的 06:EA27 再封頂顯示 9999999。
+#   HD 畫面照自由成長規則顯示完整數值。
+# - 存檔編輯器（未裝自由成長）BP 上限 9,999,999 → 16,777,215。
+edit("crates/ssd-game/src/routines/bcd.rs", [
+("""pub(crate) fn bin24_to_packed_bcd(ctx: &mut Ctx<'_>) {
+    let mut bcd""",
+"""pub(crate) fn bin24_to_packed_bcd(ctx: &mut Ctx<'_>) {
+    if wide_bp_low(ctx) {
+        for offset in 0..3 {
+            ctx.write_dp8(offset, 0xFF);
+        }
+    }
+    let mut bcd"""),
+("""#[cfg(test)]
+mod tests {
+    use super::{Bcd, cost};""",
+"""/// Whether the 24-bit value at `$00..$02` is the low 24 bits of a wide BP (a party, enemy or side record whose high part in the
+/// mods block is not zero): the original's tile screens then show the top (the ROM caps the digits at 9999999), not the low bits.
+fn wide_bp_low(ctx: &mut Ctx<'_>) -> bool {
+    use crate::mods::state::{BLOCK, MARKER, MARKER_AT, enemy_record, party_record, record_high, side_record};
+    if !MARKER.iter().enumerate().all(|(k, &byte)| ctx.peek8(MARKER_AT + k as u32) == byte) {
+        return false;
+    }
+    let value = u32::from(ctx.read_dp8(0)) | u32::from(ctx.read_dp8(1)) << 8 | u32::from(ctx.read_dp8(2)) << 16;
+    let records = (0..12).map(party_record).chain((0..5).map(enemy_record)).chain([side_record(false), side_record(true)]);
+    for record in records {
+        let Some(offset) = record_high(record) else { continue };
+        let high = u16::from(ctx.peek8(BLOCK + offset as u32)) | u16::from(ctx.peek8(BLOCK + offset as u32 + 1)) << 8;
+        let low = u32::from(ctx.peek8(record + 7)) | u32::from(ctx.peek8(record + 8)) << 8 | u32::from(ctx.peek8(record + 9)) << 16;
+        if high != 0 && low == value {
+            return true;
+        }
+    }
+    false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Bcd, cost};"""),
+])
+edit("crates/ssd-menus/src/saveedit.rs", [
+("pub const BP_MAX: u32 = 9_999_999;", "pub const BP_MAX: u32 = 16_777_215;"),
+])
+edit("crates/ssd-menus/src/saveedit/tests.rs", [
+("""    assert_eq!(gohan(&e).bp(), BP_MAX);
+    assert_eq!(e.notice(), Some("BP stops at 9999999."));""",
+"""    assert_eq!(gohan(&e).bp(), BP_MAX);
+    assert_eq!(e.notice(), Some("BP stops at 16777215."));"""),
 ])
 
 print("patch OK")
