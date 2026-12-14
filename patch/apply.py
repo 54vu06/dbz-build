@@ -3950,17 +3950,27 @@ edit("crates/ssd-hd/src/art/poses.rs", [
                 pose.excluded = shadow.sprites;
                 out.push(shadow);
             } else if !pose.shadow
-                && let Some(shadow) = shadow_candidates(&group, &colors)
-                    .into_iter()
-                    .filter_map(|piece| assemble(&piece, false, &colors))
-                    .find(|shadow| {
-                        shadow.sprites != pose.sprites
-                            && ground_shape(&shadow.arr, shadow.w, shadow.h)
-                            && below(shadow, &group)
+                && let Some(shadow) = {
+                    // (the dark flat pieces of one palette at a time: a shadow's pieces are of one palette, and the
+                    // outline pieces of a fighter beside it, of another palette, are not taken with them)
+                    let mut palettes: Vec<u8> = group.iter().map(|s| s.pal).collect();
+                    palettes.sort_unstable();
+                    palettes.dedup();
+                    palettes.into_iter().find_map(|pal| {
+                        let own: Vec<&Sprite> = group.iter().copied().filter(|s| s.pal == pal).collect();
+                        shadow_candidates(&own, &colors)
+                            .into_iter()
+                            .filter_map(|piece| assemble(&piece, false, &colors))
+                            .find(|shadow| {
+                                shadow.sprites != pose.sprites
+                                    && (shadow.shadow || ground_shape(&shadow.arr, shadow.w, shadow.h))
+                                    && below(shadow, &group)
+                            })
                     })
+                }
             {
-                // A ground shadow narrower at its ends than `ellipse` takes (the 32 x 8 one of four pieces under a
-                // fighter drawn as BG tiles) that touches another fighter's pieces: a pose of its own, as when alone
+                // A ground shadow that touches another palette's pieces (the one under a fighter the formation draws
+                // as BG tiles, beside the fighter in front of it): a pose of its own, as when alone
                 pose.excluded = shadow.sprites;
                 out.push(shadow);
             }"""),
