@@ -199,6 +199,7 @@ edit("crates/ssd-game/src/menu/driver.rs", [
 
 # ---- 第八輪（T60）：HD 能力頁必殺技照 T60 在 7E:F900 重組的清單（02:FA00 閘門、02:FA24 重組、bank 11 規則）----
 # 基紐（idx 0E）追加 2F 極限爆發、2E 身體交換；悟空（39/3A/3B/3C）、達爾（50）等追加 36 超賽變身；
+# （2026-12-14：ROM 11:BF54 原把 0C 飲茶誤列，canonical P84 已改掉，這裡同步移除 0x0C。）
 # 悟空 3B（及超賽中的 3C）依 7F:9ACA／7E:0A36 改用 39（02:FFC4）或 3A（02:BC56）的清單（22:D880）。只影響顯示。
 edit("crates/ssd-menus/src/view.rs", [
 ("    pub techniques: Vec<Vec<u8>>,\n",
@@ -240,7 +241,7 @@ edit("crates/ssd-game/src/menu/status.rs", [
         let ssj = at(0x7E_FAE6) == 0xA5;
         let in_set = |u: u8| match u {
             0x3C => ssj,
-            0x00 | 0x0C | 0x0F | 0x11 | 0x39 | 0x3A | 0x3B | 0x50 => true,
+            0x00 | 0x0F | 0x11 | 0x39 | 0x3A | 0x3B | 0x50 => true,
             _ => false,
         };
         let index = self.byte(record + RECORD_CHARACTER)?;
