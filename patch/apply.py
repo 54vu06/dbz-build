@@ -3185,7 +3185,7 @@ mod tests {
     use super::{Bcd, cost};""",
 """/// Whether the 24-bit value at `$00..$02` is the low 24 bits of a wide BP (a party, enemy or side record whose high part in the
 /// mods block is not zero): the original's tile screens then show the top (the ROM caps the digits at 9999999), not the low bits.
-fn wide_bp_low(ctx: &mut Ctx<'_>) -> bool {
+pub(crate) fn wide_bp_low(ctx: &mut Ctx<'_>) -> bool {
     use crate::mods::state::{BLOCK, MARKER, MARKER_AT, enemy_record, party_record, record_high, side_record};
     if !MARKER.iter().enumerate().all(|(k, &byte)| ctx.peek8(MARKER_AT + k as u32) == byte) {
         return false;
@@ -3418,6 +3418,20 @@ fn t60_power_up_end(ctx: &mut Ctx<'_>) {
     ctx.resume_at(POWER_UP_END);
 }
 
+/// `06:E96B`, the conversion's first instruction after its `SEP #$20` (the loop goes back to `06:E973`, so this runs once a
+/// call): the routine is in `verify` mode, so the original does the conversion and the Rust one's check of a wide BP never
+/// shows. A value that is the low 24 bits of a wide BP is converted as 16,777,215 here, and the ROM's `06:EA27` shows 9999999.
+fn wide_bp_shown(ctx: &mut Ctx<'_>) {
+    if crate::routines::bcd::wide_bp_low(ctx) {
+        for offset in 0..3 {
+            ctx.write_dp8(offset, 0xFF);
+        }
+    }
+    ctx.resume_at(WIDE_BP_SHOWN);
+}
+
+const WIDE_BP_SHOWN: u32 = 0x06_E96B;
+
 /// A hook that takes the CPU in whatever widths it comes (T60's code is entered in either).
 fn patch_any("""),
 ("""        patch_any("mod_t60_record_restored", T60_RECORD_RESTORED, t60_record_restored),
@@ -3433,6 +3447,7 @@ fn patch_any("""),
         patch_any("mod_t60_move_taken_back", MOVE_TAKEN_BACK, t60_move_taken_back),
         patch_any("mod_t60_power_up_add", POWER_UP_ADD, t60_power_up_add),
         patch_any("mod_t60_power_up_end", POWER_UP_END, t60_power_up_end),
+        patch_any("mod_wide_bp_shown", WIDE_BP_SHOWN, wide_bp_shown),
     ]"""),
 ])
 
