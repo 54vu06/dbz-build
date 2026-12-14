@@ -3799,6 +3799,7 @@ fn draw_wide_numbers(
                 continue;
             };
             target.fill((x0, y), (x0 + width, y + 8), paper);
+            clear_rim(target, (x0, y), (x0 + width, y + 8), paper, ink);
             let text = value.to_string();
             let room = width as f32 - 2.0;
             let natural: f32 = text.chars().map(|ch| face.advance_at(ch, NAME_EM)).sum();
@@ -3812,6 +3813,34 @@ fn draw_wide_numbers(
                 let at = ((pen * scale as f32).round() as i32, (top * scale as f32).round() as i32);
                 target.glyph(&glyph, at, ink);
                 pen += glyph.advance;
+            }
+        }
+    }
+}
+
+/// The pixels just outside the box `(x0, y0)..(x1, y1)` (1x) that are a blend of `paper` and `ink` (the edge of the
+/// original digits the HD picture smooths over the box's border) take `paper`; anything else there stays.
+fn clear_rim(target: &mut Target<'_>, (x0, y0): (i32, i32), (x1, y1): (i32, i32), paper: [u8; 3], ink: [u8; 3]) {
+    let s = target.scale as i32;
+    let rim = (s / 2).max(1);
+    let (w, h) = (target.width as i32, target.height() as i32);
+    let d: [f32; 3] = std::array::from_fn(|k| f32::from(ink[k]) - f32::from(paper[k]));
+    let length = d.iter().map(|v| v * v).sum::<f32>();
+    if length == 0.0 {
+        return;
+    }
+    let (left, top, right, bottom) = (x0 * s, y0 * s, x1 * s, y1 * s);
+    for y in (top - rim).max(0)..(bottom + rim).min(h) {
+        for x in (left - rim).max(0)..(right + rim).min(w) {
+            if (left..right).contains(&x) && (top..bottom).contains(&y) {
+                continue;
+            }
+            let at = (y as usize * target.width + x as usize) * 4;
+            let pixel: [f32; 3] = std::array::from_fn(|k| f32::from(target.rgba[at + k]) - f32::from(paper[k]));
+            let t = pixel.iter().zip(&d).map(|(p, q)| p * q).sum::<f32>() / length;
+            let off = pixel.iter().zip(&d).map(|(p, q)| (p - t * q) * (p - t * q)).sum::<f32>();
+            if (0.0..0.5).contains(&t) && off < 24.0 * 24.0 {
+                target.rgba[at..at + 3].copy_from_slice(&paper);
             }
         }
     }
@@ -3905,6 +3934,52 @@ pub(super) fn ground_shape(arr: &[u8], w: usize, h: usize) -> bool {
 
     #[test]
     fn a_pose_is_trimmed_and_keyed_over_its_indexes_then_height_and_width() {"""),
+])
+
+# ---- 診斷（SSD_POSE_DIAG）：每幀精靈與姿勢判定，內容改變時印出（最多 80 次） ----
+edit("crates/ssd-hd/src/art.rs", [
+("""        self.pose_sprites = all_masks.iter().map(|&(mask, _)| mask).collect();
+        self.stats.poses = stats;""",
+"""        if std::env::var_os("SSD_POSE_DIAG").is_some() {
+            diag_poses(&stats, &sprites, &log.cgram_start);
+        }
+        self.pose_sprites = all_masks.iter().map(|&(mask, _)| mask).collect();
+        self.stats.poses = stats;"""),
+("""/// What one pose of a frame came to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PoseStat {""",
+"""/// (diagnostics, `SSD_POSE_DIAG`) Prints the frame's sprites (with their pixels) and what each pose came to, when
+/// they differ from the last frame printed; at most 80 frames.
+fn diag_poses(stats: &[PoseStat], sprites: &[poses::Sprite], cgram: &[u16]) {
+    use std::fmt::Write as _;
+    static LAST: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+    static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let mut text = String::new();
+    for s in sprites {
+        let _ = write!(text, "S {} {},{} {}x{} p{} pr{} ", s.idx, s.x, s.y, s.w, s.h, s.pal, s.priority);
+        for &c in &s.pix {
+            let _ = write!(text, "{c:x}");
+        }
+        text.push('\n');
+    }
+    for stat in stats {
+        let _ = writeln!(text, "P {stat:?}");
+    }
+    let Ok(mut last) = LAST.lock() else { return };
+    if *last == text || COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= 80 {
+        return;
+    }
+    let mut colours = String::new();
+    for c in cgram {
+        let _ = write!(colours, "{c:04x} ");
+    }
+    eprintln!("POSEDIAG begin\nC {colours}\n{text}POSEDIAG end");
+    *last = text;
+}
+
+/// What one pose of a frame came to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PoseStat {"""),
 ])
 
 print("patch OK")
