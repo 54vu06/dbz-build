@@ -2985,4 +2985,56 @@ edit("crates/ssd-hd/src/art/poses.rs", [
         assert!(!blob(&[2_u8; 32 * 16], 32, 16));"""),
 ])
 
+# ---- zv：存檔編輯器列出 T60 的弗力札（13）與基紐（14）（2026-12-14 使用者要求）。
+# 存檔映像（$7E:2800 起）每個角色 32 位元組、依角色 id 排列；T60 的 12–14 號角色記錄就在 id×32（遊戲自己讀 $29DB＝基紐 +1B），
+# 映像有 0x3F0 位元組，放得下 15 筆。Slot::record 原本只收 0–11，編輯器取不到 13、14 的記錄就整個略過。
+# 擴充等級（level_cap 資料包）在狀態裡只有 12 格：13、14 借 8、9 的格子（同 ssd-game 的 level_slot），編輯器照這個對應讀寫。----
+edit("crates/ssd-save/src/slot.rs", [
+("""/// Characters the roster has room for (character ids 0 to 11).
+pub const ROSTER_LEN: usize = 12;""",
+ """/// Characters the roster has room for (character ids 0 to 14): the original's twelve, and T60's 12, Frieza (13) and Ginyu
+/// (14), whose records the game keeps at the same place (id x 32 of the image, which has room for them).
+pub const ROSTER_LEN: usize = 15;"""),
+("""        assert!(slot.set_record(12, &record).is_err());
+        assert!(slot.record(12).is_err());""",
+ """        assert!(slot.set_record(15, &record).is_err());
+        assert!(slot.record(15).is_err());"""),
+])
+edit("crates/ssd-menus/src/saveedit.rs", [
+("""            let levels = state.levels.get_or_insert_with(|| vec![0; LEVEL_BYTES]);
+            let (at, exp_at) = (2 * usize::from(edit.id), 2 * 12 + usize::from(edit.id));""",
+ """            let Some(slot) = wide_slot(edit.id) else { continue };
+            let levels = state.levels.get_or_insert_with(|| vec![0; LEVEL_BYTES]);
+            let (at, exp_at) = (2 * usize::from(slot), 2 * 12 + usize::from(slot));"""),
+("""        let (level, exp_high) = match state.levels.as_deref() {
+            Some(levels) if id < 12 => (
+                pair(levels, 2 * usize::from(id)),
+                levels.get(24 + usize::from(id)).copied().unwrap_or(0),
+            ),
+            _ => (0, 0),
+        };""",
+ """        let (level, exp_high) = match (state.levels.as_deref(), wide_slot(id)) {
+            (Some(levels), Some(slot)) => (
+                pair(levels, 2 * usize::from(slot)),
+                levels.get(24 + usize::from(slot)).copied().unwrap_or(0),
+            ),
+            _ => (0, 0),
+        };"""),
+("""/// The BP a member has over the table's value for its level""",
+ """/// The slot of character `id` in the mod state's twelve wide levels: T60's Frieza (13) and Ginyu (14) take those of 8 and 9,
+/// who have no level table (as ssd-game's `level_slot`); no slot past them.
+#[must_use]
+pub fn wide_slot(id: u8) -> Option<u8> {
+    match id {
+        13 => Some(8),
+        14 => Some(9),
+        8 | 9 => None,
+        id if id < 12 => Some(id),
+        _ => None,
+    }
+}
+
+/// The BP a member has over the table's value for its level"""),
+])
+
 print("patch OK")
