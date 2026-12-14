@@ -3037,4 +3037,11 @@ pub fn wide_slot(id: u8) -> Option<u8> {
 /// The BP a member has over the table's value for its level"""),
 ])
 
+# ---- 作弊選單「Z 卡給誰」列出 T60 的 12–14 號角色（弗力札 13、基紐 14）（2026-12-14 使用者要求）----
+# 戰鬥端（ssd-game cheats.rs fighter_wrapper）只比對出手者記錄 +1C 的角色編號，不限 12 以內；名稱取自已擴為 15 人的目錄。
+edit("crates/ssd-menus/src/cheats.rs", [
+("/// The number of characters a Z card can be for (the party's twelve, character ids 0 to 11).\npub const CHARACTERS: u8 = 12;",
+ "/// The number of characters a Z card can be for (character ids 0 to 14: the party's twelve, then T60's 12, Frieza 13, Ginyu 14).\npub const CHARACTERS: u8 = 15;"),
+])
+
 print("patch OK")
