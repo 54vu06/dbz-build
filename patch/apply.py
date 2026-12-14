@@ -3820,4 +3820,91 @@ fn draw_wide_numbers(
 /// Draws the translation of the chase's damage label (`screen:chase_damage`) where `rows` show it"""),
 ])
 
+# ---- 2026-12-15：四隻以上敵人時，BG 繪製的敵人（陣形兩端）的精靈影子貼著色盤 3 以上的敵人，HD 畫成黑塊 ----
+# 那種影子是 4 個 8x8 精靈拼成的 32x8 尖頭橢圓（填滿 36.7%），單獨一群時以素材比對畫出；貼著別的敵人時與其身體同群，
+# 拆影子只認 ellipse()（填滿 ≥45%）而拆不出來，整群沒有素材，影子就畫成原圖的黑塊。拆分時另認「寬而低、每列一段、
+# 先寬後窄、左右對稱、填滿 ≥30%」的單色暗塊（地面影子的形狀），拆出後照單獨一群時的方式比對素材。
+edit("crates/ssd-hd/src/art/poses.rs", [
+("""                .find(|shadow| shadow.shadow && below(shadow, &group))
+            {
+                pose.excluded = shadow.sprites;
+                out.push(shadow);
+            }""",
+"""                .find(|shadow| shadow.shadow && below(shadow, &group))
+            {
+                pose.excluded = shadow.sprites;
+                out.push(shadow);
+            } else if !pose.shadow
+                && let Some(shadow) = shadow_candidates(&group, &colors)
+                    .into_iter()
+                    .filter_map(|piece| assemble(&piece, false, &colors))
+                    .find(|shadow| {
+                        shadow.sprites != pose.sprites
+                            && ground_shape(&shadow.arr, shadow.w, shadow.h)
+                            && below(shadow, &group)
+                    })
+            {
+                // A ground shadow narrower at its ends than `ellipse` takes (the 32 x 8 one of four pieces under a
+                // fighter drawn as BG tiles) that touches another fighter's pieces: a pose of its own, as when alone
+                pose.excluded = shadow.sprites;
+                out.push(shadow);
+            }"""),
+("""/// Whether the opaque pixels of a `w` x `h` array are a ground shadow that is not one ellipse: the""",
+"""/// Whether the opaque pixels of a `w` x `h` array have the shape of a ground shadow, its ends allowed narrower than
+/// [`ellipse`] takes: wide and low, at least 30 percent of the box, one run of pixels in every row, the runs widening and then
+/// narrowing, about as much to each side of the middle.
+pub(super) fn ground_shape(arr: &[u8], w: usize, h: usize) -> bool {
+    if 2 * w < 3 * h || h == 0 {
+        return false;
+    }
+    let opaque = arr.iter().filter(|&&c| c != 0).count();
+    if opaque < SHADOW_MIN || 100 * opaque < 30 * w * h {
+        return false;
+    }
+    let (mut before, mut narrowing) = (0, false);
+    let (mut first_run, mut widest, mut last_run) = (0, 0, 0);
+    for (n, row) in arr.chunks(w).enumerate() {
+        let Some(first) = row.iter().position(|&c| c != 0) else { return false };
+        let last = row.iter().rposition(|&c| c != 0).unwrap_or(first);
+        if row[first..=last].contains(&0) || (first + last + 1).abs_diff(w) > w / 4 + 2 {
+            return false;
+        }
+        let run = last + 1 - first;
+        if run < before {
+            narrowing = true;
+        } else if run > before && narrowing {
+            return false;
+        }
+        before = run;
+        widest = widest.max(run);
+        if n == 0 {
+            first_run = run;
+        }
+        last_run = run;
+    }
+    first_run < widest && last_run < widest
+}
+
+/// Whether the opaque pixels of a `w` x `h` array are a ground shadow that is not one ellipse: the"""),
+("""    #[test]
+    fn a_pose_is_trimmed_and_keyed_over_its_indexes_then_height_and_width() {""",
+"""    #[test]
+    fn the_shadow_of_four_pieces_under_a_bg_fighter_has_a_ground_shape() {
+        // OBJ tiles 6 and 7 and their mirror images (T60's battle): 12, 22, 28, 32, 32, 28, 22, 12 pixels a row
+        let runs = [12_usize, 22, 28, 32, 32, 28, 22, 12];
+        let mut arr = vec![0_u8; 32 * 8];
+        for (y, run) in runs.iter().enumerate() {
+            for x in (32 - run) / 2..(32 + run) / 2 {
+                arr[y * 32 + x] = 1;
+            }
+        }
+        assert!(!ellipse(&arr, 32, 8), "36 percent of its box");
+        assert!(ground_shape(&arr, 32, 8));
+        assert!(!ground_shape(&vec![1_u8; 32 * 8], 32, 8), "a box does not narrow");
+    }
+
+    #[test]
+    fn a_pose_is_trimmed_and_keyed_over_its_indexes_then_height_and_width() {"""),
+])
+
 print("patch OK")
