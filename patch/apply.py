@@ -3225,10 +3225,13 @@ edit("crates/ssd-menus/src/saveedit/tests.rs", [
 # - 力量提升 05:A746（22:A4C0 依 $14C2 bit0 與單位 2F 決定加 BP、BP/2 或 BP/4）→ 13:F6B3：側紀錄 Y 改寫 40 位元。
 # - T60 戰鬥結束扣回變身增量（25:9A00 記下快照、25:9A80 算增量、25:9B00 從快照扣回）：25:9A33 記下快照的高位，
 #   25:9BAC 以 40 位元重算「快照 −（最後結果 − 變身前快照）」。
-# 暫存放在 T60 區（SSDt 標記，+0xC4..+0xD1，不存檔），區塊沒 live 時一律不動（ROM 照 24 位元封頂）。
+# 暫存放在 T60 區（SSDt 標記，+0xC4..+0xD7，不存檔），區塊沒 live 時一律不動（ROM 照 24 位元封頂）。
+# 2026-12-15 修正：寬 BP（高位非 0）時 ROM 只看得到低 24 位元，倍增類（×2、×1.5、×次數）的 ROM 結果是「低位運算」而不是
+# 「40 位元結果封頂」，舊比對永遠不符 → 力量提升、極限爆發只加了低位。改為在算 40 位元結果時，同時記下 ROM 對低位
+# 應算出的 24 位元結果（封頂或捨去進位都接受），寫入的值相符才採用 40 位元結果。
 edit(LEVELS, [
 ("const T60_AREA_END: u32 = T60_SNAPSHOT_BACKUPS + 2 * T60_SNAPSHOT_IDS as u32;",
- """const T60_AREA_END: u32 = BLOCK + 0xD2;
+ """const T60_AREA_END: u32 = BLOCK + 0xD8;
 /// The moves' 40-bit results (T60's area, after the snapshot backups, which end at `+0xC2`): the pending kind (1: a move's result
 /// for `25:9836`, 2: a power-up's for `13:F6B3`), its BP, the move's last result and the high part of the snapshot before the
 /// battle's first move (for the take-back at `25:9BAC`), and whether those two are this battle's.
@@ -3237,7 +3240,9 @@ const MOVE_BP: u32 = BLOCK + 0xC5;
 const MOVE_LAST: u32 = BLOCK + 0xCA;
 const MOVE_PRE_HIGH: u32 = BLOCK + 0xCF;
 const MOVE_REVERT_LIVE: u32 = BLOCK + 0xD1;
-const _: () = assert!(T60_SNAPSHOT_BACKUPS + 2 * T60_SNAPSHOT_IDS as u32 <= MOVE_PENDING && MOVE_REVERT_LIVE < T60_AREA_END);"""),
+/// The 24-bit results the ROM may write for the pending move, worked out on the low 24 bits it sees: capped, then wrapped.
+const MOVE_ROM: u32 = BLOCK + 0xD2;
+const _: () = assert!(T60_SNAPSHOT_BACKUPS + 2 * T60_SNAPSHOT_IDS as u32 <= MOVE_PENDING && MOVE_ROM + 5 < T60_AREA_END);"""),
 ("""/// A hook that takes the CPU in whatever widths it comes (T60's code is entered in either).
 fn patch_any(""",
  """/// `25:B3B5`, `25:B3CF`, `25:B3E1`: the ends of the moves' +6,000,000, +5,000,000 and doubling of side A's BP (`25:B39D..B3E4`).
@@ -3273,27 +3278,31 @@ fn write40(ctx: &mut Ctx<'_>, at: u32, bp: u64) {
     }
 }
 
-/// Keeps a move's 40-bit result for the hook at its end (`kind` 1: `25:9836`, 2: `13:F6B3`).
-fn keep_move_bp(ctx: &mut Ctx<'_>, kind: u8, bp: u64) {
+/// Keeps a move's 40-bit result for the hook at its end (`kind` 1: `25:9836`, 2: `13:F6B3`), with `rom`, the same move on the
+/// low 24 bits the ROM sees: the ROM writes that capped at 24 bits, or its low 24 bits (both are kept).
+fn keep_move_bp(ctx: &mut Ctx<'_>, kind: u8, bp: u64, rom: u64) {
     make_t60_area_live(ctx);
     ctx.write8(MOVE_PENDING, kind);
     write40(ctx, MOVE_BP, bp.min(MAX_WIDE_BP));
+    write24(ctx, MOVE_ROM, rom.min(0xFF_FFFF) as u32);
+    write24(ctx, MOVE_ROM + 3, (rom & 0xFF_FFFF) as u32);
 }
 
-/// The kept result of `kind`, once (the pending mark is cleared), when the ROM's 24-bit result is its capped low bits.
+/// The kept result of `kind`, once (the pending mark is cleared), when the ROM's 24-bit write is the same move on its low bits.
 fn take_move_bp(ctx: &mut Ctx<'_>, kind: u8, stored: u32) -> Option<u64> {
     if !block_live_ctx(ctx) || !t60_area_live(ctx) || ctx.peek8(MOVE_PENDING) != kind {
         return None;
     }
     ctx.write8(MOVE_PENDING, 0);
     let bp = read40(ctx, MOVE_BP);
-    (u64::from(stored) == bp.min(0xFF_FFFF)).then_some(bp)
+    (stored == peek24(ctx, MOVE_ROM) || stored == peek24(ctx, MOVE_ROM + 3)).then_some(bp)
 }
 
 fn t60_move_add_6m(ctx: &mut Ctx<'_>) {
     if block_live_ctx(ctx) {
         let bp = bp_of(ctx, SIDE_A).saturating_add(6_000_000);
-        keep_move_bp(ctx, 1, bp);
+        let rom = u64::from(peek24(ctx, SIDE_A + BP)) + 6_000_000;
+        keep_move_bp(ctx, 1, bp, rom);
     }
     ctx.resume_at(MOVE_ADD_6M);
 }
@@ -3301,7 +3310,8 @@ fn t60_move_add_6m(ctx: &mut Ctx<'_>) {
 fn t60_move_add_5m(ctx: &mut Ctx<'_>) {
     if block_live_ctx(ctx) {
         let bp = bp_of(ctx, SIDE_A).saturating_add(5_000_000);
-        keep_move_bp(ctx, 1, bp);
+        let rom = u64::from(peek24(ctx, SIDE_A + BP)) + 5_000_000;
+        keep_move_bp(ctx, 1, bp, rom);
     }
     ctx.resume_at(MOVE_ADD_5M);
 }
@@ -3309,15 +3319,18 @@ fn t60_move_add_5m(ctx: &mut Ctx<'_>) {
 fn t60_move_double(ctx: &mut Ctx<'_>) {
     if block_live_ctx(ctx) {
         let bp = bp_of(ctx, SIDE_A).saturating_mul(2);
-        keep_move_bp(ctx, 1, bp);
+        let rom = u64::from(peek24(ctx, SIDE_A + BP)) * 2;
+        keep_move_bp(ctx, 1, bp, rom);
     }
     ctx.resume_at(MOVE_DOUBLE);
 }
 
 fn t60_move_loop(ctx: &mut Ctx<'_>) {
     if block_live_ctx(ctx) {
-        let bp = bp_of(ctx, SIDE_A).saturating_mul(u64::from(ctx.peek8(MOVE_COUNT)));
-        keep_move_bp(ctx, 1, bp);
+        let count = u64::from(ctx.peek8(MOVE_COUNT));
+        let bp = bp_of(ctx, SIDE_A).saturating_mul(count);
+        let rom = u64::from(peek24(ctx, SIDE_A + BP)) * count;
+        keep_move_bp(ctx, 1, bp, rom);
     }
     ctx.resume_at(MOVE_LOOP);
 }
@@ -3327,7 +3340,8 @@ fn t60_move_record_6m(ctx: &mut Ctx<'_>) {
         && let Some(record) = t60_record(u32::from(ctx.peek16(PARTY_OFFSET)))
     {
         let bp = bp_of(ctx, record).saturating_add(6_000_000);
-        keep_move_bp(ctx, 1, bp);
+        let rom = u64::from(peek24(ctx, record + BP)) + 6_000_000;
+        keep_move_bp(ctx, 1, bp, rom);
     }
     ctx.resume_at(MOVE_RECORD_6M);
 }
@@ -3402,7 +3416,8 @@ fn t60_power_up_add(ctx: &mut Ctx<'_>) {
         } else {
             1
         };
-        keep_move_bp(ctx, 2, old.saturating_add(old >> shift));
+        let low = u64::from(peek24(ctx, record + BP));
+        keep_move_bp(ctx, 2, old.saturating_add(old >> shift), low + (low >> shift));
     }
     ctx.resume_at(POWER_UP_ADD);
 }
