@@ -3733,6 +3733,8 @@ edit("crates/ssd-hd/src/translate.rs", [
     /// The tile map row of the tiles and the map column of the first (its 8-pixel column of the BG).
     pub map_row: u16,
     pub map_col: u16,
+    /// The VRAM word address of the BG's characters.
+    pub char_base: u16,
 }"""),
 ("""            rows.push(TileRow {
                 x: -i32::from(h % 8),
@@ -3747,9 +3749,10 @@ edit("crates/ssd-hd/src/translate.rs", [
                 above: row(v.wrapping_sub(8)),
                 map_row: v / 8,
                 map_col: h / 8,
+                char_base: regs.bg_char_base[bg],
             });"""),
 ("""        TileRow { x: 0, y: 136, tiles, above }""",
-"""        TileRow { x: 0, y: 136, tiles, above, map_row: 17, map_col: 0 }"""),
+"""        TileRow { x: 0, y: 136, tiles, above, map_row: 17, map_col: 0, char_base: 0 }"""),
 ("""        if self.overlay.table.text(CHASE_DAMAGE_KEY).is_some() {
             draw_chase_damage(&self.overlay, target, cells, &rows, window_x);
         }""",
@@ -3757,7 +3760,7 @@ edit("crates/ssd-hd/src/translate.rs", [
             draw_chase_damage(&self.overlay, target, cells, &rows, window_x);
         }
         if !self.objects.numbers.is_empty() {
-            draw_wide_numbers(&self.overlay, target, cells, &rows, window_x, &self.objects.numbers);
+            draw_wide_numbers(target, cells, &rows, window_x, &self.objects.numbers, &log.vram);
         }"""),
 ("""/// Draws the translation of the chase's damage label (`screen:chase_damage`) where `rows` show it""",
 """/// The tile of the digit 9 on the original's tile screens (`$80 + 9`): a number of 10,000,000 or more shows as seven.
@@ -3769,14 +3772,13 @@ const SHOWN_WIDE: u32 = 10_000_000;
 /// `rows` show the seven nines the original shows for them: the seven cells take the paper of the text cells there, and
 /// the value's eight digits are drawn across them, narrowed to fit, in their ink.
 fn draw_wide_numbers(
-    overlay: &Overlay,
     target: &mut Target<'_>,
     cells: &[TextCell],
     rows: &[TileRow],
     window_x: i32,
     numbers: &[(u16, u32)],
+    vram: &[u16],
 ) {
-    let face = &overlay.face;
     for &(offset, value) in numbers.iter().filter(|(_, value)| *value >= SHOWN_WIDE) {
         let (map_row, map_col) = ((offset / 64) % 32, (offset % 64) / 2);
         for row in rows.iter().filter(|row| row.map_row % 32 == map_row) {
@@ -3798,21 +3800,87 @@ fn draw_wide_numbers(
             else {
                 continue;
             };
+            let mid = most(on_run.iter().map(|cell| cell.mid)).unwrap_or(ink);
             target.fill((x0, y), (x0 + width, y + 8), paper);
             clear_rim(target, (x0, y), (x0 + width, y + 8), paper, ink);
-            let text = value.to_string();
-            let room = width as f32 - 2.0;
-            let natural: f32 = text.chars().map(|ch| face.advance_at(ch, NAME_EM)).sum();
-            let em = if natural > room { NAME_EM * room / natural } else { NAME_EM };
-            let drawn: f32 = text.chars().map(|ch| face.advance_at(ch, em)).sum();
-            let scale = target.scale;
-            let top = y as f32 + (8.0 - em) / 2.0;
-            let mut pen = x0 as f32 + (width as f32 - drawn) / 2.0;
-            for ch in text.chars() {
-                let glyph = face.glyph_at(ch, scale, em);
-                let at = ((pen * scale as f32).round() as i32, (top * scale as f32).round() as i32);
-                target.glyph(&glyph, at, ink);
-                pen += glyph.advance;
+            draw_digits(target, (x0, y), width, &value.to_string(), row.char_base, vram, [paper, ink, mid]);
+        }
+    }
+}
+
+/// The colour indexes of the 2-bit character of the digit `digit` (`$80 + digit`) at `char_base`, by row and column.
+fn digit_pixels(vram: &[u16], char_base: u16, digit: u8) -> [[u8; 8]; 8] {
+    let address = usize::from(char_base.wrapping_add((0x80 + u16::from(digit)) * 8));
+    std::array::from_fn(|r| {
+        let word = vram.get((address + r) & 0x7FFF).copied().unwrap_or(0);
+        std::array::from_fn(|c| {
+            let bit = 7 - c;
+            u8::from((word >> bit) & 1 != 0) | u8::from((word >> (bit + 8)) & 1 != 0) << 1
+        })
+    })
+}
+
+/// Draws `text` (digits) in the original's digit characters, side by side across `width` pixels from `(x0, y)` (1x),
+/// each narrowed so that all of them fit with a pixel between them: a column of a character covers a fraction of the
+/// HD pixels it spans, blended over the paper. `colours` are the paper, the ink (the colour most of the 9's pixels
+/// have) and the colour of the character's other pixels.
+fn draw_digits(
+    target: &mut Target<'_>,
+    (x0, y): (i32, i32),
+    width: i32,
+    text: &str,
+    char_base: u16,
+    vram: &[u16],
+    [paper, ink, mid]: [[u8; 3]; 3],
+) {
+    let nine = digit_pixels(vram, char_base, 9);
+    let mut counts = [0_usize; 4];
+    for &c in nine.iter().flatten() {
+        counts[usize::from(c)] += 1;
+    }
+    let main = (1..4).max_by_key(|&c| counts[c]).unwrap_or(1) as u8;
+    let colour_of = |c: u8| if c == 0 { paper } else if c == main { ink } else { mid };
+    let digits: Vec<u8> = text.bytes().filter(u8::is_ascii_digit).map(|b| b - b'0').collect();
+    if digits.is_empty() {
+        return;
+    }
+    let s = target.scale as f32;
+    let pitch = width as f32 / digits.len() as f32;
+    let (w, h) = (target.width as i32, target.height() as i32);
+    for (k, &digit) in digits.iter().enumerate() {
+        let pixels = digit_pixels(vram, char_base, digit);
+        let used: Vec<usize> = (0..8).filter(|&c| pixels.iter().any(|row| row[c] != 0)).collect();
+        let (Some(&first), Some(&last)) = (used.first(), used.last()) else { continue };
+        let columns = (last - first + 1) as f32;
+        let column = (pitch - 1.0).min(columns) / columns;
+        let left = x0 as f32 + pitch * k as f32 + (pitch - column * columns) / 2.0;
+        let (from, to) = ((left * s).floor() as i32, ((left + column * columns) * s).ceil() as i32);
+        for (r, line) in pixels.iter().enumerate() {
+            for hy in (y * s as i32 + r as i32 * s as i32)..(y * s as i32 + (r as i32 + 1) * s as i32) {
+                if !(0..h).contains(&hy) {
+                    continue;
+                }
+                for hx in from.max(0)..to.min(w) {
+                    let (a, b) = (hx as f32 / s - left, (hx + 1) as f32 / s - left);
+                    let mut sum = [0.0_f32; 3];
+                    let mut covered = 0.0_f32;
+                    for c in 0..columns as usize {
+                        let (c0, c1) = (c as f32 * column, (c + 1) as f32 * column);
+                        let part = (b.min(c1) - a.max(c0)).max(0.0) / (b - a);
+                        if part > 0.0 {
+                            let rgb = colour_of(line[first + c]);
+                            for n in 0..3 {
+                                sum[n] += part * f32::from(rgb[n]);
+                            }
+                            covered += part;
+                        }
+                    }
+                    let at = (hy as usize * target.width + hx as usize) * 4;
+                    for n in 0..3 {
+                        let value = sum[n] + (1.0 - covered) * f32::from(paper[n]);
+                        target.rgba[at + n] = value.round().clamp(0.0, 255.0) as u8;
+                    }
+                }
             }
         }
     }
