@@ -3217,4 +3217,223 @@ edit("crates/ssd-menus/src/saveedit/tests.rs", [
     assert_eq!(e.notice(), Some("BP stops at 16777215."));"""),
 ])
 
+# ---- 2026-12-14：必殺技（超賽變身、極限爆發、力量提升）在自由成長的寬 BP 上照 40 位元計算 ----
+# ROM（fix_bp_cap.py）只算低 24 位元、溢位封頂 16,777,215；自由成長（區塊 live）時改成完整 40 位元：
+# - 25:B3B5 +6,000,000、25:B3CF +5,000,000、25:B3E1 ×2、25:9793 迴圈 ×次數（以上底數＝側紀錄 A），
+#   22:C343 +6,000,000（底數＝$14C3 的隊伍紀錄）：算出 40 位元結果暫存；
+#   25:9836（ROM 已把結果寫進側紀錄 A、隊伍紀錄 Y、快照 X）：ROM 寫入的低位等於「結果封頂 24 位元」才採用，三處改寫 40 位元。
+# - 力量提升 05:A746（22:A4C0 依 $14C2 bit0 與單位 2F 決定加 BP、BP/2 或 BP/4）→ 13:F6B3：側紀錄 Y 改寫 40 位元。
+# - T60 戰鬥結束扣回變身增量（25:9A00 記下快照、25:9A80 算增量、25:9B00 從快照扣回）：25:9A33 記下快照的高位，
+#   25:9BAC 以 40 位元重算「快照 −（最後結果 − 變身前快照）」。
+# 暫存放在 T60 區（SSDt 標記，+0xC4..+0xD1，不存檔），區塊沒 live 時一律不動（ROM 照 24 位元封頂）。
+edit(LEVELS, [
+("const T60_AREA_END: u32 = T60_SNAPSHOT_BACKUPS + 2 * T60_SNAPSHOT_IDS as u32;",
+ """const T60_AREA_END: u32 = BLOCK + 0xD2;
+/// The moves' 40-bit results (T60's area, after the snapshot backups, which end at `+0xC2`): the pending kind (1: a move's result
+/// for `25:9836`, 2: a power-up's for `13:F6B3`), its BP, the move's last result and the high part of the snapshot before the
+/// battle's first move (for the take-back at `25:9BAC`), and whether those two are this battle's.
+const MOVE_PENDING: u32 = BLOCK + 0xC4;
+const MOVE_BP: u32 = BLOCK + 0xC5;
+const MOVE_LAST: u32 = BLOCK + 0xCA;
+const MOVE_PRE_HIGH: u32 = BLOCK + 0xCF;
+const MOVE_REVERT_LIVE: u32 = BLOCK + 0xD1;
+const _: () = assert!(T60_SNAPSHOT_BACKUPS + 2 * T60_SNAPSHOT_IDS as u32 <= MOVE_PENDING && MOVE_REVERT_LIVE < T60_AREA_END);"""),
+("""/// A hook that takes the CPU in whatever widths it comes (T60's code is entered in either).
+fn patch_any(""",
+ """/// `25:B3B5`, `25:B3CF`, `25:B3E1`: the ends of the moves' +6,000,000, +5,000,000 and doubling of side A's BP (`25:B39D..B3E4`).
+const MOVE_ADD_6M: u32 = 0x25_B3B5;
+const MOVE_ADD_5M: u32 = 0x25_B3CF;
+const MOVE_DOUBLE: u32 = 0x25_B3E1;
+/// `25:9793`: the start of the loop that adds side A's BP `$7E:FAEB` times (from `25:B38A`, with zero in A).
+const MOVE_LOOP: u32 = 0x25_9793;
+/// `22:C343`: after the +6,000,000 to the BP of the party record at `$14C3` (`22:C320..C342`).
+const MOVE_RECORD_6M: u32 = 0x22_C343;
+/// `25:9836`: after the move's result went into side A, the party record at `Y` and the snapshot at `$7E:4C00 + X`.
+const MOVE_STORED: u32 = 0x25_9836;
+/// `25:9A33`: T60 keeps the snapshot of character `X / 3` before the battle's first move in `$7E:FB20..FB22`.
+const MOVE_PRE_KEPT: u32 = 0x25_9A33;
+/// `25:9BAC`: T60 took the moves' gain back from the snapshot at `$7E:4C00 + X` (the snapshot before it in `$7E:FB29..FB2B`).
+const MOVE_TAKEN_BACK: u32 = 0x25_9BAC;
+/// `05:A746`: the power-up's add of `$00..$02` to the record at `Y` (`22:A4C0` set the addend), and `13:F6B3`, its end.
+const POWER_UP_ADD: u32 = 0x05_A746;
+const POWER_UP_END: u32 = 0x13_F6B3;
+const MOVE_COUNT: u32 = 0x7E_FAEB;
+const MOVE_PRE_LOW: u32 = 0x7E_FB20;
+const SNAPSHOT_BEFORE_TAKE_BACK: u32 = 0x7E_FB29;
+const POWER_UP_HALVES: u32 = 0x7E_14C2;
+const MAX_WIDE_BP: u64 = (1 << 40) - 1;
+
+fn read40(ctx: &Ctx<'_>, at: u32) -> u64 {
+    (0..5).fold(0, |bp, k| bp | u64::from(ctx.peek8(at + k)) << (8 * k))
+}
+
+fn write40(ctx: &mut Ctx<'_>, at: u32, bp: u64) {
+    for k in 0..5 {
+        ctx.write8(at + k, (bp >> (8 * k)) as u8);
+    }
+}
+
+/// Keeps a move's 40-bit result for the hook at its end (`kind` 1: `25:9836`, 2: `13:F6B3`).
+fn keep_move_bp(ctx: &mut Ctx<'_>, kind: u8, bp: u64) {
+    make_t60_area_live(ctx);
+    ctx.write8(MOVE_PENDING, kind);
+    write40(ctx, MOVE_BP, bp.min(MAX_WIDE_BP));
+}
+
+/// The kept result of `kind`, once (the pending mark is cleared), when the ROM's 24-bit result is its capped low bits.
+fn take_move_bp(ctx: &mut Ctx<'_>, kind: u8, stored: u32) -> Option<u64> {
+    if !block_live_ctx(ctx) || !t60_area_live(ctx) || ctx.peek8(MOVE_PENDING) != kind {
+        return None;
+    }
+    ctx.write8(MOVE_PENDING, 0);
+    let bp = read40(ctx, MOVE_BP);
+    (u64::from(stored) == bp.min(0xFF_FFFF)).then_some(bp)
+}
+
+fn t60_move_add_6m(ctx: &mut Ctx<'_>) {
+    if block_live_ctx(ctx) {
+        let bp = bp_of(ctx, SIDE_A).saturating_add(6_000_000);
+        keep_move_bp(ctx, 1, bp);
+    }
+    ctx.resume_at(MOVE_ADD_6M);
+}
+
+fn t60_move_add_5m(ctx: &mut Ctx<'_>) {
+    if block_live_ctx(ctx) {
+        let bp = bp_of(ctx, SIDE_A).saturating_add(5_000_000);
+        keep_move_bp(ctx, 1, bp);
+    }
+    ctx.resume_at(MOVE_ADD_5M);
+}
+
+fn t60_move_double(ctx: &mut Ctx<'_>) {
+    if block_live_ctx(ctx) {
+        let bp = bp_of(ctx, SIDE_A).saturating_mul(2);
+        keep_move_bp(ctx, 1, bp);
+    }
+    ctx.resume_at(MOVE_DOUBLE);
+}
+
+fn t60_move_loop(ctx: &mut Ctx<'_>) {
+    if block_live_ctx(ctx) {
+        let bp = bp_of(ctx, SIDE_A).saturating_mul(u64::from(ctx.peek8(MOVE_COUNT)));
+        keep_move_bp(ctx, 1, bp);
+    }
+    ctx.resume_at(MOVE_LOOP);
+}
+
+fn t60_move_record_6m(ctx: &mut Ctx<'_>) {
+    if block_live_ctx(ctx)
+        && let Some(record) = t60_record(u32::from(ctx.peek16(PARTY_OFFSET)))
+    {
+        let bp = bp_of(ctx, record).saturating_add(6_000_000);
+        keep_move_bp(ctx, 1, bp);
+    }
+    ctx.resume_at(MOVE_RECORD_6M);
+}
+
+/// `25:9836`: side A, the party record at `Y` and the snapshot at `X` take the 40-bit result.
+fn t60_move_stored(ctx: &mut Ctx<'_>) {
+    let stored = peek24(ctx, SIDE_A + BP);
+    if let Some(bp) = take_move_bp(ctx, 1, stored) {
+        set_bp(ctx, SIDE_A, bp);
+        if let Some(record) = u32::from(ctx.y()).checked_sub(0x0B00).and_then(t60_record) {
+            set_bp(ctx, record, bp);
+        }
+        let x = u32::from(ctx.x());
+        if x % 3 == 0 && x / 3 < u32::from(T60_SNAPSHOT_IDS) {
+            set_snapshot(ctx, (x / 3) as u8, bp);
+        }
+        write40(ctx, MOVE_LAST, bp);
+    }
+    ctx.resume_at(MOVE_STORED);
+}
+
+/// `25:9A33`: the high part of the snapshot T60 keeps before the battle's first move; the last result starts as that snapshot.
+fn t60_move_pre_kept(ctx: &mut Ctx<'_>) {
+    let x = u32::from(ctx.x());
+    if block_live_ctx(ctx) && x % 3 == 0 && x / 3 < u32::from(T60_SNAPSHOT_IDS) {
+        let high = snapshot_high_of(ctx, (x / 3) as u8);
+        make_t60_area_live(ctx);
+        ctx.write16(MOVE_PRE_HIGH, high);
+        let pre = super::state::wide(peek24(ctx, MOVE_PRE_LOW), high);
+        write40(ctx, MOVE_LAST, pre);
+        ctx.write8(MOVE_REVERT_LIVE, 1);
+    }
+    ctx.resume_at(MOVE_PRE_KEPT);
+}
+
+/// `25:9BAC`: the take-back on 40 bits: the snapshot before it, less the last result over the snapshot before the first move.
+fn t60_move_taken_back(ctx: &mut Ctx<'_>) {
+    let x = u32::from(ctx.x());
+    if block_live_ctx(ctx)
+        && t60_area_live(ctx)
+        && ctx.peek8(MOVE_REVERT_LIVE) == 1
+        && x % 3 == 0
+        && x / 3 < u32::from(T60_SNAPSHOT_IDS)
+    {
+        let id = (x / 3) as u8;
+        ctx.write8(MOVE_REVERT_LIVE, 0);
+        let pre = super::state::wide(peek24(ctx, MOVE_PRE_LOW), ctx.peek16(MOVE_PRE_HIGH));
+        let gain = read40(ctx, MOVE_LAST).saturating_sub(pre);
+        let before = super::state::wide(peek24(ctx, SNAPSHOT_BEFORE_TAKE_BACK), snapshot_high_of(ctx, id));
+        set_snapshot(ctx, id, before.saturating_sub(gain));
+    }
+    ctx.resume_at(MOVE_TAKEN_BACK);
+}
+
+/// The record a power-up adds to: side A or B, or a party or enemy record (`Y`, data bank `$7E`).
+fn power_up_record(ctx: &Ctx<'_>) -> Option<u32> {
+    let record = 0x7E_0000 + u32::from(ctx.y());
+    record_high(record).map(|_| record)
+}
+
+/// `05:A746`: the power-up's 40-bit result, as `22:A4C0` picks the addend: the BP, or its half when `$14C2` bit 0 is set (a
+/// quarter for unit `$2F`).
+fn t60_power_up_add(ctx: &mut Ctx<'_>) {
+    if block_live_ctx(ctx)
+        && let Some(record) = power_up_record(ctx)
+    {
+        let old = bp_of(ctx, record);
+        let shift = if ctx.peek8(POWER_UP_HALVES) & 1 == 0 {
+            0
+        } else if ctx.peek8(record + 1) == 0x2F {
+            2
+        } else {
+            1
+        };
+        keep_move_bp(ctx, 2, old.saturating_add(old >> shift));
+    }
+    ctx.resume_at(POWER_UP_ADD);
+}
+
+/// `13:F6B3`: the record of the power-up takes its 40-bit result.
+fn t60_power_up_end(ctx: &mut Ctx<'_>) {
+    if let Some(record) = power_up_record(ctx) {
+        let stored = peek24(ctx, record + BP);
+        if let Some(bp) = take_move_bp(ctx, 2, stored) {
+            set_bp(ctx, record, bp);
+        }
+    }
+    ctx.resume_at(POWER_UP_END);
+}
+
+/// A hook that takes the CPU in whatever widths it comes (T60's code is entered in either).
+fn patch_any("""),
+("""        patch_any("mod_t60_record_restored", T60_RECORD_RESTORED, t60_record_restored),
+    ]""",
+ """        patch_any("mod_t60_record_restored", T60_RECORD_RESTORED, t60_record_restored),
+        patch_any("mod_t60_move_add_6m", MOVE_ADD_6M, t60_move_add_6m),
+        patch_any("mod_t60_move_add_5m", MOVE_ADD_5M, t60_move_add_5m),
+        patch_any("mod_t60_move_double", MOVE_DOUBLE, t60_move_double),
+        patch_any("mod_t60_move_loop", MOVE_LOOP, t60_move_loop),
+        patch_any("mod_t60_move_record_6m", MOVE_RECORD_6M, t60_move_record_6m),
+        patch_any("mod_t60_move_stored", MOVE_STORED, t60_move_stored),
+        patch_any("mod_t60_move_pre_kept", MOVE_PRE_KEPT, t60_move_pre_kept),
+        patch_any("mod_t60_move_taken_back", MOVE_TAKEN_BACK, t60_move_taken_back),
+        patch_any("mod_t60_power_up_add", POWER_UP_ADD, t60_power_up_add),
+        patch_any("mod_t60_power_up_end", POWER_UP_END, t60_power_up_end),
+    ]"""),
+])
+
 print("patch OK")
