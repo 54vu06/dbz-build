@@ -3058,9 +3058,10 @@ edit("crates/ssd-menus/src/saveedit/draw.rs", [
 ('    let count = format!("{in_party}/9");', '    let count = format!("{in_party}/12");'),
 ])
 
-# 4. 標題畫面提示框：原位置（y 650）會蓋住養成版標題的「BY SIRYOINK」，下移到其下方空白（遊戲畫面底邊 760 之內）。
+# 4. 標題畫面提示框：原位置（x 500、y 650）會蓋住養成版標題的「BY SIRYOINK」；改放右下角（畫布 1280×720），
+#    避開「BY SIRYOINK」（x 446–744）與「CONTINUE」（底 y 649），框高 42 仍在畫布底邊 720 之內。
 edit("crates/ssd-menus/src/saveedit/draw.rs", [
-("    let rect = Rect::new(500.0, 650.0, 280.0, 46.0);", "    let rect = Rect::new(500.0, 713.0, 280.0, 46.0);"),
+("    let rect = Rect::new(500.0, 650.0, 280.0, 46.0);", "    let rect = Rect::new(780.0, 672.0, 280.0, 42.0);"),
 ])
 
 print("patch OK")
