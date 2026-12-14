@@ -183,13 +183,7 @@ edit("crates/ssd-save/src/lib.rs", [
 ])
 edit("re/symbols.toml", [("address = 0x7E2BA0", "address = 0x7E2C80")])
 
-# ---- 第五輪：標題畫面不顯示「Select 編輯存檔」（作弊選單已涵蓋，且本改版的存檔格式與編輯器不相容）----
-edit("crates/ssd-app/src/hd.rs", [
-("        if self.editor.is_none()\n            && self.editor_allowed\n            && on_title(wram)",
- "        if self.editor.is_none()\n            && false\n            && self.editor_allowed\n            && on_title(wram)"),
-("        if key == Key::ResetAll\n            && self.editor_allowed",
- "        if key == Key::ResetAll\n            && false\n            && self.editor_allowed"),
-])
+# ---- 第五輪（測試分支：恢復標題畫面存檔編輯器，不套用）----
 
 # ---- 第六輪：存檔選擇畫面不顯示「作弊（CHEATS）」標記 ----
 edit("crates/ssd-game/src/menu/driver.rs", [
