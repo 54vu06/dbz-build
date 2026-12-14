@@ -4028,7 +4028,7 @@ fn diag_poses(stats: &[PoseStat], sprites: &[poses::Sprite], cgram: &[u16]) {
         for &c in &s.pix {
             let _ = write!(text, "{c:x}");
         }
-        text.push('\n');
+        text.push('\\n');
     }
     for stat in stats {
         let _ = writeln!(text, "P {stat:?}");
@@ -4041,7 +4041,7 @@ fn diag_poses(stats: &[PoseStat], sprites: &[poses::Sprite], cgram: &[u16]) {
     for c in cgram {
         let _ = write!(colours, "{c:04x} ");
     }
-    eprintln!("POSEDIAG begin\nC {colours}\n{text}POSEDIAG end");
+    eprintln!("POSEDIAG begin\\nC {colours}\\n{text}POSEDIAG end");
     *last = text;
 }
 
