@@ -3518,4 +3518,306 @@ fn loaded_slot(sram: &[u8], wram: &[u8]) -> Option<u8> {
 fn slot_matches("""),
 ])
 
+# ---- 2026-12-15：BP 在原版圖塊畫面改顯示 8 位數實際數值（HD 窄字），畫面上限 99,999,999 ----
+# 原版圖塊畫面的數字欄只有 7 格：06:EA27 把 10,000,000 以上封頂顯示 9999999；T60 的敵方面板（25:8F0F 起，數字轉換 25:9027
+# 轉出 8 位，25:8FAD 只印第 2 位起的 7 位）則直接截掉千萬位（16,000,000 顯示 6000000）。
+# - 遊戲端：25:8FB3 敵方面板的 BP 達 10,000,000 時改印 9999999（與 EA27 一致）；06:E969 每次轉換記下完整數值（含自由成長的高位），
+#   01:91FB（印在 7E:3000+X）、1D:84B8（印在 [$10]）與敵方面板（7E:31A6）把「位置、數值（上限 99,999,999）」記進 7F:F280 表（SSDw）。
+# - HD 端：翻譯層在該位置看到 7 格「9」時，以紙色蓋掉，改畫 8 位數窄字。實際戰鬥數值不受影響。
+edit("crates/ssd-game/src/routines/bcd.rs", [
+("""#[cfg(test)]
+mod tests {
+    use super::{Bcd, cost};""",
+"""/// The table of the numbers the original's tile screens show (`$7F:F280`, free work RAM after the cheats' block): its
+/// marker, the last value `06:E969` converted (40 bits, a wide BP's high part included), and [`SHOWN_SLOTS`] entries of a
+/// tile map offset (into the buffer at `$7E:3000`, `$FFFF` for none) and the value shown there, at most [`SHOWN_MAX`].
+/// The HD text draws a value of 10,000,000 or more over the seven cells of nines the original shows for it.
+pub(crate) const SHOWN_MARKER_AT: u32 = 0x7F_F280;
+pub(crate) const SHOWN_MARKER: [u8; 4] = *b"SSDw";
+const SHOWN_LAST: u32 = 0x7F_F284;
+const SHOWN_ENTRIES: u32 = 0x7F_F290;
+const SHOWN_SLOTS: u32 = 8;
+const SHOWN_MAX: u64 = 99_999_999;
+
+fn shown_live(ctx: &Ctx<'_>) -> bool {
+    SHOWN_MARKER.iter().enumerate().all(|(k, &byte)| ctx.peek8(SHOWN_MARKER_AT + k as u32) == byte)
+}
+
+fn make_shown_live(ctx: &mut Ctx<'_>) {
+    if shown_live(ctx) {
+        return;
+    }
+    for at in SHOWN_LAST..SHOWN_ENTRIES {
+        ctx.write8(at, 0);
+    }
+    for slot in 0..SHOWN_SLOTS {
+        let at = SHOWN_ENTRIES + 6 * slot;
+        ctx.write16(at, 0xFFFF);
+        ctx.write16(at + 2, 0);
+        ctx.write16(at + 4, 0);
+    }
+    for (k, &byte) in SHOWN_MARKER.iter().enumerate() {
+        ctx.write8(SHOWN_MARKER_AT + k as u32, byte);
+    }
+}
+
+/// The value at `$00..$02` with the high part of the wide BP whose low 24 bits it is ([`wide_bp_low`]), else as it is.
+fn full_value(ctx: &Ctx<'_>) -> u64 {
+    use crate::mods::state::{BLOCK, MARKER, MARKER_AT, enemy_record, party_record, record_high, side_record};
+    let value = u32::from(ctx.peek_dp8(0)) | u32::from(ctx.peek_dp8(1)) << 8 | u32::from(ctx.peek_dp8(2)) << 16;
+    if !MARKER.iter().enumerate().all(|(k, &byte)| ctx.peek8(MARKER_AT + k as u32) == byte) {
+        return u64::from(value);
+    }
+    let records = (0..12).map(party_record).chain((0..5).map(enemy_record)).chain([side_record(false), side_record(true)]);
+    for record in records {
+        let Some(offset) = record_high(record) else { continue };
+        let high = ctx.peek16(BLOCK + offset as u32);
+        let low = u32::from(ctx.peek16(record + 7)) | u32::from(ctx.peek8(record + 9)) << 16;
+        if high != 0 && low == value {
+            return u64::from(value) | u64::from(high) << 24;
+        }
+    }
+    u64::from(value)
+}
+
+/// Notes the value `06:E969` is about to convert (`$00..$02`, before a wide BP's low part is turned into the top).
+pub(crate) fn note_converted(ctx: &mut Ctx<'_>) {
+    let value = full_value(ctx);
+    make_shown_live(ctx);
+    for k in 0..5 {
+        ctx.write8(SHOWN_LAST + k, (value >> (8 * k)) as u8);
+    }
+}
+
+/// The last value [`note_converted`] noted (0 before any).
+pub(crate) fn last_converted(ctx: &Ctx<'_>) -> u64 {
+    if !shown_live(ctx) {
+        return 0;
+    }
+    (0..5).fold(0_u64, |value, k| value | u64::from(ctx.peek8(SHOWN_LAST + k)) << (8 * k))
+}
+
+/// Notes that the tile map buffer shows `value` at `offset`: the entry of that offset, else a free one, else the oldest
+/// (the entries move up one) takes it.
+pub(crate) fn note_shown(ctx: &mut Ctx<'_>, offset: u16, value: u64) {
+    make_shown_live(ctx);
+    let offset_of = |ctx: &Ctx<'_>, slot: u32| ctx.peek16(SHOWN_ENTRIES + 6 * slot);
+    let slot = (0..SHOWN_SLOTS)
+        .find(|&slot| offset_of(ctx, slot) == offset)
+        .or_else(|| (0..SHOWN_SLOTS).find(|&slot| offset_of(ctx, slot) == 0xFFFF));
+    let slot = slot.unwrap_or_else(|| {
+        for at in SHOWN_ENTRIES..SHOWN_ENTRIES + 6 * (SHOWN_SLOTS - 1) {
+            let byte = ctx.peek8(at + 6);
+            ctx.write8(at, byte);
+        }
+        SHOWN_SLOTS - 1
+    });
+    let shown = value.min(SHOWN_MAX) as u32;
+    let at = SHOWN_ENTRIES + 6 * slot;
+    ctx.write16(at, offset);
+    ctx.write16(at + 2, shown as u16);
+    ctx.write16(at + 4, (shown >> 16) as u16);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Bcd, cost};"""),
+("""pub(crate) fn bin24_to_packed_bcd(ctx: &mut Ctx<'_>) {
+    if wide_bp_low(ctx) {""",
+"""pub(crate) fn bin24_to_packed_bcd(ctx: &mut Ctx<'_>) {
+    note_converted(ctx);
+    if wide_bp_low(ctx) {"""),
+])
+edit(LEVELS, [
+("""fn wide_bp_shown(ctx: &mut Ctx<'_>) {
+    if crate::routines::bcd::wide_bp_low(ctx) {""",
+"""fn wide_bp_shown(ctx: &mut Ctx<'_>) {
+    crate::routines::bcd::note_converted(ctx);
+    if crate::routines::bcd::wide_bp_low(ctx) {"""),
+("""const WIDE_BP_SHOWN: u32 = 0x06_E96B;
+""",
+"""const WIDE_BP_SHOWN: u32 = 0x06_E96B;
+
+/// `01:91FB`: the digits `06:EA27` made of the last conversion go into the tile map buffer at `$7E:3000 + X`.
+fn shown_at_x(ctx: &mut Ctx<'_>) {
+    let value = crate::routines::bcd::last_converted(ctx);
+    let offset = ctx.x();
+    crate::routines::bcd::note_shown(ctx, offset, value);
+    ctx.resume_at(SHOWN_AT_X);
+}
+
+const SHOWN_AT_X: u32 = 0x01_91FB;
+
+/// `1D:84B8`: the battle panel's digits of the last conversion go to `[$10]` (the tile map buffer, `$7E:3000..37FF`).
+fn shown_at_pointer(ctx: &mut Ctx<'_>) {
+    let (address, bank) = (ctx.peek_dp16(0x10), ctx.peek_dp8(0x12));
+    if bank == 0x7E && (0x3000..0x3800).contains(&address) {
+        let value = crate::routines::bcd::last_converted(ctx);
+        crate::routines::bcd::note_shown(ctx, address - 0x3000, value);
+    }
+    ctx.resume_at(SHOWN_AT_POINTER);
+}
+
+const SHOWN_AT_POINTER: u32 = 0x1D_84B8;
+
+/// `25:8FB3`: T60's enemy panel prints the BP of the record at `DBR:FF08` from its eight digits (`DBR:FF10`, a word each) but
+/// the first, which drops the ten millions; from 10,000,000 it prints 9999999, as `06:EA27` caps, and the panel's BP row is
+/// `$7E:31A6` (the panel is copied to `$7E:3066`, rows `$40` apart).
+fn enemy_panel_bp(ctx: &mut Ctx<'_>) {
+    let record = 0x7E_0000 + u32::from(ctx.peek_db16(0xFF08));
+    let value = bp_of(ctx, record);
+    if value >= 10_000_000 {
+        for digit in 1..8_u16 {
+            ctx.write_db16(0xFF10 + 2 * digit, 9);
+        }
+    }
+    crate::routines::bcd::note_shown(ctx, 0x01A6, value);
+    ctx.resume_at(ENEMY_PANEL_BP);
+}
+
+const ENEMY_PANEL_BP: u32 = 0x25_8FB3;
+"""),
+("""        patch_any("mod_wide_bp_shown", WIDE_BP_SHOWN, wide_bp_shown),
+    ]""",
+"""        patch_any("mod_wide_bp_shown", WIDE_BP_SHOWN, wide_bp_shown),
+        patch_any("mod_shown_at_x", SHOWN_AT_X, shown_at_x),
+        patch_any("mod_shown_at_pointer", SHOWN_AT_POINTER, shown_at_pointer),
+        patch_any("mod_enemy_panel_bp", ENEMY_PANEL_BP, enemy_panel_bp),
+    ]"""),
+])
+edit("crates/ssd-catalogue/src/engine.rs", [
+("""    pub shown_items: Vec<u8>,
+    pub changes: u32,""",
+"""    pub shown_items: Vec<u8>,
+    pub changes: u32,
+    /// The numbers the original's tile screens show, as the game noted them (`$7F:F280`, marker `SSDw`): the offset into
+    /// the tile map buffer at `$7E:3000` and the value (at most 99,999,999). Empty without the marker.
+    pub numbers: Vec<(u16, u32)>,"""),
+("""        shown_items: Vec::new(),
+        changes: 0,
+    }""",
+"""        shown_items: Vec::new(),
+        changes: 0,
+        numbers: shown_numbers(wram),
+    }"""),
+("""pub fn object_lists_after(wram: &[u8], before: &ObjectLists) -> ObjectLists {""",
+"""/// The entries of the game's table of numbers shown (see [`ObjectLists::numbers`]).
+fn shown_numbers(wram: &[u8]) -> Vec<(u16, u32)> {
+    if (0..4_u32).any(|k| byte(wram, 0x7F_F280 + k) != Some(b"SSDw"[k as usize])) {
+        return Vec::new();
+    }
+    (0..8_u32)
+        .filter_map(|slot| {
+            let at = 0x7F_F290 + 6 * slot;
+            let offset = word(wram, at)?;
+            let value = u32::from(word(wram, at + 2)?) | u32::from(word(wram, at + 4)?) << 16;
+            (offset != 0xFFFF).then_some((offset, value))
+        })
+        .collect()
+}
+
+pub fn object_lists_after(wram: &[u8], before: &ObjectLists) -> ObjectLists {"""),
+])
+edit("crates/ssd-hd/src/translate.rs", [
+("""pub(crate) struct TileRow {
+    pub x: i32,
+    pub y: i32,
+    pub tiles: Vec<u16>,
+    pub above: Vec<u16>,
+}""",
+"""pub(crate) struct TileRow {
+    pub x: i32,
+    pub y: i32,
+    pub tiles: Vec<u16>,
+    pub above: Vec<u16>,
+    /// The tile map row of the tiles and the map column of the first (its 8-pixel column of the BG).
+    pub map_row: u16,
+    pub map_col: u16,
+}"""),
+("""            rows.push(TileRow {
+                x: -i32::from(h % 8),
+                y,
+                tiles: row(v),
+                above: row(v.wrapping_sub(8)),
+            });""",
+"""            rows.push(TileRow {
+                x: -i32::from(h % 8),
+                y,
+                tiles: row(v),
+                above: row(v.wrapping_sub(8)),
+                map_row: v / 8,
+                map_col: h / 8,
+            });"""),
+("""        TileRow { x: 0, y: 136, tiles, above }""",
+"""        TileRow { x: 0, y: 136, tiles, above, map_row: 17, map_col: 0 }"""),
+("""        if self.overlay.table.text(CHASE_DAMAGE_KEY).is_some() {
+            draw_chase_damage(&self.overlay, target, cells, &rows, window_x);
+        }""",
+"""        if self.overlay.table.text(CHASE_DAMAGE_KEY).is_some() {
+            draw_chase_damage(&self.overlay, target, cells, &rows, window_x);
+        }
+        if !self.objects.numbers.is_empty() {
+            draw_wide_numbers(&self.overlay, target, cells, &rows, window_x, &self.objects.numbers);
+        }"""),
+("""/// Draws the translation of the chase's damage label (`screen:chase_damage`) where `rows` show it""",
+"""/// The tile of the digit 9 on the original's tile screens (`$80 + 9`): a number of 10,000,000 or more shows as seven.
+const NINE: u16 = 0x89;
+const SHOWN_CELLS: usize = 7;
+const SHOWN_WIDE: u32 = 10_000_000;
+
+/// Draws the numbers of 10,000,000 or more the game noted (`numbers`: tile map offsets into `$7E:3000` and values) where
+/// `rows` show the seven nines the original shows for them: the seven cells take the paper of the text cells there, and
+/// the value's eight digits are drawn across them, narrowed to fit, in their ink.
+fn draw_wide_numbers(
+    overlay: &Overlay,
+    target: &mut Target<'_>,
+    cells: &[TextCell],
+    rows: &[TileRow],
+    window_x: i32,
+    numbers: &[(u16, u32)],
+) {
+    let face = &overlay.face;
+    for &(offset, value) in numbers.iter().filter(|(_, value)| *value >= SHOWN_WIDE) {
+        let (map_row, map_col) = ((offset / 64) % 32, (offset % 64) / 2);
+        for row in rows.iter().filter(|row| row.map_row % 32 == map_row) {
+            let at = usize::from((map_col + 32 - row.map_col % 32) % 32);
+            let Some(run) = row.tiles.get(at..at + SHOWN_CELLS) else { continue };
+            if run.iter().any(|&tile| tile != NINE) {
+                continue;
+            }
+            let (x0, y) = (window_x + row.x + 8 * at as i32, row.y);
+            let width = 8 * SHOWN_CELLS as i32;
+            let on_run: Vec<&TextCell> = cells
+                .iter()
+                .filter(|cell| {
+                    cell.y == y && cell.glyph != BLANK && cell.glyph < CARD_BASE && (x0..x0 + width).contains(&cell.x)
+                })
+                .collect();
+            let (Some(ink), Some(paper)) =
+                (most(on_run.iter().map(|cell| cell.fg)), most(on_run.iter().map(|cell| cell.bg)))
+            else {
+                continue;
+            };
+            target.fill((x0, y), (x0 + width, y + 8), paper);
+            let text = value.to_string();
+            let room = width as f32 - 2.0;
+            let natural: f32 = text.chars().map(|ch| face.advance_at(ch, NAME_EM)).sum();
+            let em = if natural > room { NAME_EM * room / natural } else { NAME_EM };
+            let drawn: f32 = text.chars().map(|ch| face.advance_at(ch, em)).sum();
+            let scale = target.scale;
+            let top = y as f32 + (8.0 - em) / 2.0;
+            let mut pen = x0 as f32 + (width as f32 - drawn) / 2.0;
+            for ch in text.chars() {
+                let glyph = face.glyph_at(ch, scale, em);
+                let at = ((pen * scale as f32).round() as i32, (top * scale as f32).round() as i32);
+                target.glyph(&glyph, at, ink);
+                pen += glyph.advance;
+            }
+        }
+    }
+}
+
+/// Draws the translation of the chase's damage label (`screen:chase_damage`) where `rows` show it"""),
+])
+
 print("patch OK")
