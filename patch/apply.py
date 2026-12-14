@@ -2917,7 +2917,8 @@ const FACE_HALVES: u32 = 0x02_A57C;"""),
 ])
 
 # ---- zt：存檔／讀檔畫面各欄的頭像依存檔裡的隊伍記錄：弗力札（13）照記錄第 2 個位元組換型態臉（0x35–0x38），
-# 頭像表沒登記的角色同樣讀那個位元組（與 zq 的地圖角落一致）。使用者要求所有頭像處都要隨型態，實機查到只有存檔欄沒換。
+# 頭像表沒登記的角色同樣讀那個位元組（與 zq 的地圖角落一致）。直接讀存檔映像（$7E:2800 起每人 32 位元組），
+# 因為 Slot::record 只收 0–11 號，T60 的弗力札是 13 號。使用者要求所有頭像處都要隨型態，實機查到只有存檔欄沒換。
 edit("crates/ssd-game/src/menu/save.rs", [
 ("""    let faces = party
         .iter()
@@ -2931,7 +2932,7 @@ edit("crates/ssd-game/src/menu/save.rs", [
     let faces = party
         .iter()
         .map(|&id| {
-            let unit = slot.record(id).ok().map(|record| record.unit_id());
+            let unit = slot.image().get(usize::from(id) * 32 + 1).copied();
             match (id, unit) {
                 (13, Some(unit @ 0x35..=0x38)) => Some(unit),
                 _ => labels.characters.get(usize::from(id)).and_then(|label| label.face).or(unit),
@@ -2951,7 +2952,7 @@ edit("crates/ssd-menus/src/saveedit.rs", [
         let faces = party
             .iter()
             .map(|&id| {
-                let unit = slot.record(id).ok().map(|record| record.unit_id());
+                let unit = slot.image().get(usize::from(id) * 32 + 1).copied();
                 match (id, unit) {
                     (13, Some(unit @ 0x35..=0x38)) => Some(unit),
                     _ => self.labels.characters.get(usize::from(id)).and_then(|label| label.face).or(unit),
