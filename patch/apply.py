@@ -2961,4 +2961,28 @@ edit("crates/ssd-menus/src/saveedit.rs", [
             .collect();"""),
 ])
 
+# ---- zu：一整塊填滿外框的深色單色長方形不是地面影子（2026-12-14 使用者錄影：大猿悟飯閃避後頭頸處的暗色方塊）。
+# 大猿閃避姿勢的頭（色盤 6，特效類）有兩塊並排的 16×16 純深棕頭髮圖塊（圖塊 0x22），合起來 32×16、寬是高的 2 倍、
+# 每列一段且位於頭部外框下半 → blob() 與 below() 都成立，被當成「碰到閃光的地面影子」從頭部美術裡挖掉、改畫成半透明暗色，
+# 露出後面的背景。真正的影子（橢圓、兩人相疊的波浪形、被打彎的影子）都不會剛好填滿整個外框；受擊姿勢同色圖塊是 L 形，本來就不受影響。----
+edit("crates/ssd-hd/src/art/poses.rs", [
+("""    if 100 * opaque < 40 * w * h {
+        return false;
+    }
+    arr.chunks(w).all(|row| {""",
+ """    if 100 * opaque < 40 * w * h {
+        return false;
+    }
+    // A dark block that fills its whole box is a flat part of a figure (the great ape's hair when he dodges: two
+    // 16x16 pieces side by side), never a shadow, which is rounded at its ends
+    if opaque == w * h {
+        return false;
+    }
+    arr.chunks(w).all(|row| {"""),
+("""        assert!(!blob(&[2_u8; 4 * 8], 4, 8));""",
+ """        assert!(!blob(&[2_u8; 4 * 8], 4, 8));
+        // A wide block that fills its box (two flat dark pieces of hair side by side) is not one either
+        assert!(!blob(&[2_u8; 32 * 16], 32, 16));"""),
+])
+
 print("patch OK")
