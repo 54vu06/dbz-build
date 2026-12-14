@@ -2916,4 +2916,48 @@ edit("crates/ssd-catalogue/src/art.rs", [
 const FACE_HALVES: u32 = 0x02_A57C;"""),
 ])
 
+# ---- zt：存檔／讀檔畫面各欄的頭像依存檔裡的隊伍記錄：弗力札（13）照記錄第 2 個位元組換型態臉（0x35–0x38），
+# 頭像表沒登記的角色同樣讀那個位元組（與 zq 的地圖角落一致）。使用者要求所有頭像處都要隨型態，實機查到只有存檔欄沒換。
+edit("crates/ssd-game/src/menu/save.rs", [
+("""    let faces = party
+        .iter()
+        .map(|&id| labels.characters.get(usize::from(id)).and_then(|label| label.face))
+        .collect();
+    let level = party
+        .first()
+        .and_then(|&leader| slot.record(leader).ok().map(|r| (leader, r)))""",
+ """    // (Frieza's face follows the form his record holds, and a character the catalogue knows no face for has the
+    // unit byte of its record, as the corner and the menus show them now)
+    let faces = party
+        .iter()
+        .map(|&id| {
+            let unit = slot.record(id).ok().map(|record| record.unit_id());
+            match (id, unit) {
+                (13, Some(unit @ 0x35..=0x38)) => Some(unit),
+                _ => labels.characters.get(usize::from(id)).and_then(|label| label.face).or(unit),
+            }
+        })
+        .collect();
+    let level = party
+        .first()
+        .and_then(|&leader| slot.record(leader).ok().map(|r| (leader, r)))"""),
+])
+edit("crates/ssd-menus/src/saveedit.rs", [
+("""        let faces = party
+            .iter()
+            .map(|&id| self.labels.characters.get(usize::from(id)).and_then(|label| label.face))
+            .collect();""",
+ """        // (Frieza's face follows the form his record holds; a character with no face in the catalogue has its unit)
+        let faces = party
+            .iter()
+            .map(|&id| {
+                let unit = slot.record(id).ok().map(|record| record.unit_id());
+                match (id, unit) {
+                    (13, Some(unit @ 0x35..=0x38)) => Some(unit),
+                    _ => self.labels.characters.get(usize::from(id)).and_then(|label| label.face).or(unit),
+                }
+            })
+            .collect();"""),
+])
+
 print("patch OK")
