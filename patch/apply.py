@@ -3085,4 +3085,48 @@ edit("crates/ssd-menus/src/saveedit.rs", [
  "        if member.position.and_then(party_high_at).is_some() {\n            self.bp_max()\n        } else {\n            self.bp_max().min(BENCHED_BP_MAX)\n        }"),
 ])
 
+# 6. 弗力札（13）、基紐（14）的 BP／HP／KI 由 T60 自己的表決定：每場戰鬥結束 23:8C00 依等級（最多 48）把三者設回表值，
+#    超過 48 級時由自由成長的 t60_bp_restore 設成延伸曲線值。編輯器原本保留「原值與表值的差」（BP、KI），
+#    實測基紐 L50 編輯器寫 KI 323、打完一場被遊戲改成 623。兩人改為完全照表：升降等級不帶差值，BP、KI 不能單獨調整。
+edit("crates/ssd-menus/src/saveedit.rs", [
+("/// The BP a member has over the table's value for its level",
+ "/// T60: Frieza (13) and Ginyu (14), whose BP, HP and KI the game sets from their tables at the end of every fight.\n"
+ "#[must_use]\npub fn table_bound(id: u8) -> bool {\n    id == 13 || id == 14\n}\n\n"
+ "/// The BP a member has over the table's value for its level"),
+("        let delta = delta_wide(growth, extended, member.level(), member.bp());\n        let ki = ki_delta(growth, extended, member.level(), member.record.max_ki());",
+ "        let (delta, ki) = if table_bound(member.id) {\n            (0, 0)\n        } else {\n            (\n                delta_wide(growth, extended, member.level(), member.bp()),\n                ki_delta(growth, extended, member.level(), member.record.max_ki()),\n            )\n        };"),
+("    fn change_bp(&mut self, by: i64) {\n        let Some(session) = self.session.as_ref() else { return };",
+ "    fn change_bp(&mut self, by: i64) {\n        let Some(session) = self.session.as_ref() else { return };\n        if let Some(member) = session.members.get(session.member)\n            && table_bound(member.id)\n        {\n            let name = member.name.clone();\n            self.say(format!(\"{name}: BP and KI follow the level.\"));\n            return;\n        }"),
+("    fn change_ki(&mut self, by: i64) {\n        let Some(session) = self.session.as_ref() else { return };\n        let Some(member) = session.members.get(session.member) else { return };",
+ "    fn change_ki(&mut self, by: i64) {\n        let Some(session) = self.session.as_ref() else { return };\n        let Some(member) = session.members.get(session.member) else { return };\n        if table_bound(member.id) {\n            let name = member.name.clone();\n            self.say(format!(\"{name}: BP and KI follow the level.\"));\n            return;\n        }"),
+])
+for tsv, text in (("translations/zh-tw/ui-zh-tw.tsv", "{}的 ＢＰ 與 ＫＩ 由等級決定。"), ("translations/zh-hk/ui-zh-hk.tsv", "{}的 ＢＰ 與 ＫＩ 由等級決定。")):
+    p_ = root / tsv
+    t_ = p_.read_text(encoding="utf-8")
+    line = "{}: BP and KI follow the level.\t" + text + "\n"
+    if line not in t_:
+        p_.write_text(t_.rstrip("\n") + "\n" + line, encoding="utf-8", newline="")
+
+# 7. 舊版養成版 ROM 讓弗力札加入時，經驗值寫成悟空第 48 列（超賽亞人列）的 3,370,000（目前 ROM 新遊戲是 L1、0）。
+#    RetroArch 卡在 48 級看不出來；Rush 開自由成長後這 337 萬被當成延伸曲線上的經驗，一場戰鬥就跳到 148 級。
+#    升級檢查時，弗力札／基紐在原上限 48 級、經驗值 ≥ 3,370,000：扣掉這段多出來的（3,370,000 − 48 級起點），
+#    之後在 48 級累積的經驗保留。Rush 自己的升級檢查每場都會跑，正常遊玩不會停在 48 級卻有這麼多經驗。
+edit(LEVELS, [
+("""fn level_up_record(ctx: &mut Ctx<'_>, record: u32, id: u8, cap: u16) {
+    let mut level = effective_level(ctx, record);
+""",
+"""fn level_up_record(ctx: &mut Ctx<'_>, record: u32, id: u8, cap: u16) {
+    let mut level = effective_level(ctx, record);
+    if (id == T60_FRIEZA || id == T60_GINYU) && level == u16::from(game_cap(ctx, id)) {
+        let exp = exp_of(ctx, record, id);
+        let start = row_at(ctx, id, level).exp_start;
+        if exp >= OLD_JOIN_EXP && start < OLD_JOIN_EXP {
+            set_exp(ctx, record, id, exp - (OLD_JOIN_EXP - start));
+        }
+    }
+"""),
+("const T60_FRIEZA_ROWS: u32 = 0x23_8400;",
+ "const T60_FRIEZA_ROWS: u32 = 0x23_8400;\n/// The EXP older T60 builds gave Frieza when he joined (Goku's 48th row, the Super Saiyan's).\nconst OLD_JOIN_EXP: u64 = 3_370_000;"),
+])
+
 print("patch OK")
