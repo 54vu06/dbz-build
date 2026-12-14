@@ -3065,4 +3065,24 @@ edit("crates/ssd-menus/src/saveedit/draw.rs", [
 ("    let rect = Rect::new(500.0, 650.0, 280.0, 46.0);", "    let rect = Rect::new(780.0, 672.0, 280.0, 42.0);"),
 ])
 
+# 5. 第十位隊員（隊伍第 9 格）的 BP 高位：遊戲端存在 +0x32（借用 id 9 快照的位置，見第十六輪 SLOT_9_HIGH），
+#    編輯器原照上游以 +2×位置 讀寫，第 9 格會讀寫到 +0x12（敵方第 0 筆的高位），超過 16,777,215 的 BP 會讀錯、寫丟。
+#    第 10、11 格遊戲端沒有高位，比照不在隊伍中的角色，BP 上限為紀錄的 24 位元。
+edit("crates/ssd-menus/src/saveedit.rs", [
+("/// The BP a member has over the table's value for its level",
+ "/// T60: where the mod state keeps the BP's high part of party position `position`: `+2p` for the first nine, `+0x32` for the\n"
+ "/// tenth (the bytes of character 9's snapshot, as the game keeps it), none past the tenth.\n"
+ "#[must_use]\npub fn party_high_at(position: usize) -> Option<usize> {\n"
+ "    match position {\n        0..=8 => Some(2 * position),\n        9 => Some(0x32),\n        _ => None,\n    }\n}\n\n"
+ "/// The BP a member has over the table's value for its level"),
+("            .and_then(|position| state.high.as_deref().map(|high| pair(high, 2 * position)))",
+ "            .and_then(party_high_at)\n            .and_then(|at| state.high.as_deref().map(|high| pair(high, at)))"),
+("                for at in position\n                    .map(|position| 2 * position)",
+ "                for at in position\n                    .and_then(party_high_at)"),
+("            if let Some(position) = edit.position {\n                let high = state.high.get_or_insert_with(|| vec![0; HIGH_BYTES]);\n                if let Some(part) = high.get_mut(2 * position..2 * position + 2) {",
+ "            if let Some(at) = edit.position.and_then(party_high_at) {\n                let high = state.high.get_or_insert_with(|| vec![0; HIGH_BYTES]);\n                if let Some(part) = high.get_mut(at..at + 2) {"),
+("        if member.in_party() { self.bp_max() } else { self.bp_max().min(BENCHED_BP_MAX) }",
+ "        if member.position.and_then(party_high_at).is_some() {\n            self.bp_max()\n        } else {\n            self.bp_max().min(BENCHED_BP_MAX)\n        }"),
+])
+
 print("patch OK")
