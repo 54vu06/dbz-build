@@ -3129,4 +3129,39 @@ edit(LEVELS, [
  "const T60_FRIEZA_ROWS: u32 = 0x23_8400;\n/// The EXP older T60 builds gave Frieza when he joined (Goku's 48th row, the Super Saiyan's).\nconst OLD_JOIN_EXP: u64 = 3_370_000;"),
 ])
 
+# ---- 2026-12-14：太空船重力修行 +2 級給悟空本人（ROM fix_trials_goku_record.py 的 Rush 對應）----
+# ROM 端 05:8E3F 改成找悟空紀錄；Rush 的等級上限掛點（trial_win，05:8E3F）原本處理第一筆並以 Y=0 跳回 05:8E55，
+# 05:8E55 已改為 LDA $0B02,Y：這裡改成處理悟空紀錄、X/Y 設為該紀錄位移。悟空排第一時與原本相同。
+edit(LEVELS, [
+("""fn trial_win(ctx: &mut Ctx<'_>) {
+    if let Some(cap) = level_cap(ctx)
+        && let Some((record, id)) = record_of(ctx, 0)
+    {""",
+"""/// T60: the trial is Goku's, but Frieza or Ginyu may stand first in the party: the record whose character is Goku (12 slots, the
+/// first one if he is not there), as the ROM's own fix finds it.
+fn goku_record_offset(ctx: &Ctx<'_>) -> u16 {
+    (0..12u16)
+        .map(|slot| slot * 0x20)
+        .find(|&at| {
+            let record = party_record(0) + u32::from(at);
+            ctx.peek8(record) != 0 && ctx.peek8(record + CHARACTER) == 0
+        })
+        .unwrap_or(0)
+}
+
+fn trial_win(ctx: &mut Ctx<'_>) {
+    let goku = goku_record_offset(ctx);
+    if let Some(cap) = level_cap(ctx)
+        && let Some((record, id)) = record_of(ctx, goku)
+    {"""),
+("""        level_up_record(ctx, record, id, cap);
+        ctx.set_x(0);
+        ctx.set_y(0);
+        ctx.resume_at(TRIAL_WIN_DONE);""",
+"""        level_up_record(ctx, record, id, cap);
+        ctx.set_x(goku);
+        ctx.set_y(goku);
+        ctx.resume_at(TRIAL_WIN_DONE);"""),
+])
+
 print("patch OK")
