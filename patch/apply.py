@@ -4150,3 +4150,50 @@ edit("crates/ssd-menus/src/screens/status.rs", [
 ("""        ("BP", member.bp.to_string()),""",
 """        ("BP", member.bp.min(99_999_999).to_string()),"""),
 ])
+
+# ---- 診斷（SSD_SHADOW_DIAG）：影子方框內每個像素的歸類（腳爪方塊調查用） ----
+edit("crates/ssd-hd/src/art/draw.rs", [
+("""        let Some(colour) = known else { continue };
+        for at in covered {
+            grid[at] = Some(colour);
+        }""",
+"""        if let Some(path) = std::env::var_os("SSD_SHADOW_DIAG") {
+            use std::fmt::Write as _;
+            let mut text = format!("SHADOW box {x0},{y0} {w}x{h} smooth {} prio {}\\n", smooth.is_some(), pose.priority);
+            for y in 0..h {
+                for x in 0..w {
+                    let at = (y * w + x) as usize;
+                    let ch = match at_frame(frame, pixels, clip, x0 + x, y0 + y) {
+                        None => 'n',
+                        Some((here, _)) => {
+                            let inside = x >= SHADOW_MARGIN && y >= SHADOW_MARGIN && x < w - SHADOW_MARGIN && y < h - SHADOW_MARGIN
+                                && pose.arr[((y - SHADOW_MARGIN) * pose.w as i32 + x - SHADOW_MARGIN) as usize] != 0;
+                            if here.oam != NO_OBJECT && pose.sprites >> here.oam & 1 != 0 {
+                                if inside { 'S' } else { 's' }
+                            } else if here.oam != NO_OBJECT && others >> here.oam & 1 != 0 {
+                                if inside { 'F' } else { 'f' }
+                            } else if here.oam != NO_OBJECT {
+                                'o'
+                            } else if here.picture != NO_PICTURE {
+                                if here.beaten_by(pose.priority) { 'P' } else { 'p' }
+                            } else if here.beaten_by(pose.priority) {
+                                if inside { 'G' } else { 'g' }
+                            } else {
+                                'b'
+                            }
+                        }
+                    };
+                    text.push(ch);
+                    let _ = at;
+                }
+                text.push('\\n');
+            }
+            let mut name = path.clone();
+            name.push(format!(".{x0}_{y0}"));
+            let _ = std::fs::write(name, text);
+        }
+        let Some(colour) = known else { continue };
+        for at in covered {
+            grid[at] = Some(colour);
+        }"""),
+])
