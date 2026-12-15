@@ -4534,3 +4534,34 @@ edit("launcher/src/main.rs", [
 ("""            || [ART_SUPER_VEGETA, ART_GOKU, ART_ENDING_GOKU, ART_VARIANTS, ART_SSJ_LIGHTNING, ART_SUPER_GOHAN].iter().any(|folder| {""",
  """            || [ART_SUPER_VEGETA, ART_GOKU, ART_ENDING_GOKU, ART_VARIANTS, ART_SSJ_LIGHTNING, ART_SUPER_GOHAN, "faces"].iter().any(|folder| {"""),
 ])
+
+# ---- 2026-12-16 診斷（SSD_POSE_DIAG）：每幀列出畫上 HD 圖的姿勢（圖名、來源、是否鏡像、位置大小）；只在設了環境變數時輸出 ----
+edit("crates/ssd-hd/src/art.rs", [
+("        // The art of the layers draws under a fighter drawn as BG tiles that the art draws\n",
+ "        // (diagnostics, `SSD_POSE_DIAG`: each pose drawn from art, its art, how it was found, whether mirrored)\n"
+ "        {\n"
+ "            static DIAG: std::sync::OnceLock<bool> = std::sync::OnceLock::new();\n"
+ "            if *DIAG.get_or_init(|| std::env::var_os(\"SSD_POSE_DIAG\").is_some()) {\n"
+ "                let line: Vec<String> = matches\n"
+ "                    .iter()\n"
+ "                    .filter(|(_, at)| *at != SHADOW)\n"
+ "                    .map(|(pose, at)| {\n"
+ "                        format!(\n"
+ "                            \"{}{} {:?} at {:?} {}x{} key {:016x}\",\n"
+ "                            self.pack.art.objects()[real(*at)].id,\n"
+ "                            if *at & MIRROR != 0 { \" (mirrored)\" } else { \"\" },\n"
+ "                            pose.source,\n"
+ "                            pose.org,\n"
+ "                            pose.w,\n"
+ "                            pose.h,\n"
+ "                            pose.key\n"
+ "                        )\n"
+ "                    })\n"
+ "                    .collect();\n"
+ "                if !line.is_empty() {\n"
+ "                    log::info!(\"pose diag: {}\", line.join(\" | \"));\n"
+ "                }\n"
+ "            }\n"
+ "        }\n"
+ "        // The art of the layers draws under a fighter drawn as BG tiles that the art draws\n"),
+])
