@@ -4286,3 +4286,83 @@ edit("crates/ssd-game/src/menu/driver.rs", [
 
     /// The mod state of the save the bag is bound to. The markers are cleared first,"""),
 ])
+
+# ---- 2026-12-15：五隻敵人陣形兩端（BG 繪製）的敵人被前排精靈遮住時不是 HD ----
+# bg_fighters 只用「看得見的」BG1 像素組成姿勢再以像素雜湊找素材；前排敵人（精靈）蓋住後排敵人的一部分時，像素不完整 →
+# 找不到素材 → 畫原圖（實機：洞窟／地球的 3 名士兵＋2 名大個子士兵（單位 $1C）陣形，大個子士兵是放大的原始像素）。
+# 修正：由看得見的像素推回所在的 8x8 圖塊（字元位址、調色盤、翻轉），把這些圖塊的 64 點全部解碼組成姿勢；未被遮住時結果與原本相同。
+edit("crates/ssd-hd/src/art.rs", [
+("""            let x0 = members.iter().map(|at| at % width).min().unwrap_or(0);
+            let x1 = members.iter().map(|at| at % width).max().unwrap_or(0) + 1;
+            let y0 = members.iter().map(|at| at / width).min().unwrap_or(0);
+            let y1 = members.iter().map(|at| at / width).max().unwrap_or(0) + 1;
+            let (w, h) = (x1 - x0, y1 - y0);
+            let mut arr = vec![0_u8; w * h];
+            for &at in &members {
+                let p = &self.pixels[at];
+                let (col, row) = (usize::from(p.bg_pos & 7), usize::from(p.bg_pos >> 3 & 7));
+                let base = usize::from(p.bg_char);
+                let Some(data) = log.vram.get(base..base + 16) else { continue };
+                let bit = 7 - col;
+                let mut color = 0_u8;
+                for plane in 0..2_usize {
+                    let word = data[row + 8 * plane];
+                    color |= u8::from((word >> bit) & 1 != 0) << (2 * plane);
+                    color |= u8::from((word >> (bit + 8)) & 1 != 0) << (2 * plane + 1);
+                }
+                arr[(at / width - y0) * w + (at % width - x0)] = color;
+            }""",
+"""            // The characters the pixels are of, by the place of their top left in the frame: each is read whole, so the
+            // pixels of the fighter that a sprite in front of him hides (a fighter of the front row) are in the pose too,
+            // and the index finds the art of the whole fighter
+            let colour_of = |data: &[u16], col: usize, row: usize| {
+                let bit = 7 - col;
+                let mut color = 0_u8;
+                for plane in 0..2_usize {
+                    let word = data[row + 8 * plane];
+                    color |= u8::from((word >> bit) & 1 != 0) << (2 * plane);
+                    color |= u8::from((word >> (bit + 8)) & 1 != 0) << (2 * plane + 1);
+                }
+                color
+            };
+            let mut cells: FxHashMap<(i32, i32), (usize, bool, bool)> = FxHashMap::default();
+            for &at in &members {
+                let p = &self.pixels[at];
+                let (col, row) = (i32::from(p.bg_pos & 7), i32::from(p.bg_pos >> 3 & 7));
+                let (x_flip, y_flip) = (p.bg_pos & 0x40 != 0, p.bg_pos & 0x80 != 0);
+                let shown_col = if x_flip { 7 - col } else { col };
+                let shown_row = if y_flip { 7 - row } else { row };
+                let corner = ((at % width) as i32 - shown_col, (at / width) as i32 - shown_row);
+                cells.entry(corner).or_insert((usize::from(p.bg_char), x_flip, y_flip));
+            }
+            let mut dots: Vec<(usize, usize, u8)> = Vec::new();
+            for (&(cx, cy), &(base, x_flip, y_flip)) in &cells {
+                let Some(data) = log.vram.get(base..base + 16) else { continue };
+                for sy in 0..8_i32 {
+                    for sx in 0..8_i32 {
+                        let (fx, fy) = (cx + sx, cy + sy);
+                        if fx < 0 || fy < 0 || fx >= width as i32 || fy >= height as i32 {
+                            continue;
+                        }
+                        let col = (if x_flip { 7 - sx } else { sx }) as usize;
+                        let row = (if y_flip { 7 - sy } else { sy }) as usize;
+                        let color = colour_of(data, col, row);
+                        if color != 0 {
+                            dots.push((fx as usize, fy as usize, color));
+                        }
+                    }
+                }
+            }
+            if dots.is_empty() {
+                continue;
+            }
+            let x0 = dots.iter().map(|d| d.0).min().unwrap_or(0);
+            let x1 = dots.iter().map(|d| d.0).max().unwrap_or(0) + 1;
+            let y0 = dots.iter().map(|d| d.1).min().unwrap_or(0);
+            let y1 = dots.iter().map(|d| d.1).max().unwrap_or(0) + 1;
+            let (w, h) = (x1 - x0, y1 - y0);
+            let mut arr = vec![0_u8; w * h];
+            for &(x, y, color) in &dots {
+                arr[(y - y0) * w + (x - x0)] = color;
+            }"""),
+])
