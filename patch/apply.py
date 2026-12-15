@@ -4365,7 +4365,7 @@ edit("crates/ssd-hd/src/art.rs", [
             let layer = (0..2_usize).find_map(|bg| (-320..=320).find(|&off| fits(bg, off)).map(|off| (bg, off)));
             if let Some((bg, off)) = layer {
                 // (flood over the grid from the seen characters: the next ones, sides and corners, that are of the
-                // palette and not blank, at most 64 pixels past the seen ones)
+                // palette, not blank and hidden whole by sprites, at most 64 pixels past the seen ones)
                 let cx0 = cells.keys().map(|c| c.0).min().unwrap_or(0) - 64;
                 let cx1 = cells.keys().map(|c| c.0).max().unwrap_or(0) + 64;
                 let cy0 = cells.keys().map(|c| c.1).min().unwrap_or(0) - 64;
@@ -4382,7 +4382,20 @@ edit("crates/ssd-hd/src/art.rs", [
                             regs_at(cy).and_then(|regs| char_of(regs, bg, cx + off, cy))
                         {
                             let blank = log.vram.get(address..address + 16).is_none_or(|d| d.iter().all(|&w| w == 0));
-                            if entry_palette == palette && !blank {
+                            // (only a character a sprite hides whole: each of its pixels is under an object the frame shows)
+                            let hidden = !blank
+                                && log.vram.get(address..address + 16).is_some_and(|data| {
+                                    (0..8_i32).all(|sy| {
+                                        (0..8_i32).all(|sx| {
+                                            let col = (if x_flip { 7 - sx } else { sx }) as usize;
+                                            let row = (if y_flip { 7 - sy } else { sy }) as usize;
+                                            colour_of(data, col, row) == 0
+                                                || self.pixels[(cy + sy) as usize * width + (cx + sx) as usize].oam
+                                                    != crate::NO_OBJECT
+                                        })
+                                    })
+                                });
+                            if entry_palette == palette && hidden {
                                 cells.insert((cx, cy), (address, x_flip, y_flip));
                                 stack.push((cx, cy));
                             }
