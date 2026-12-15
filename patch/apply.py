@@ -368,33 +368,35 @@ pub(crate) fn containing_either(
     while start < groups.len() {
         let par = (groups[start].0, groups[start].1);
         let end = start + groups[start..].iter().take_while(|g| (g.0, g.1) == par).count();
-        // (each object as it faces and mirrored: the smallest that holds the pose, as `containing` picks among the run)
-        let mut best: Option<(u32, u32, i32, i32, bool)> = None;
-        for &(.., group) in &groups[start..end] {
-            for &at in group.objects.iter().filter(|at| usable(at)) {
-                let object = &index.objects()[at as usize];
-                let (w, h) = (usize::from(object.width), usize::from(object.height));
-                let size = object.opaque();
-                if size < opaque || w < pose.w || h < pose.h || best.is_some_and(|b| size >= b.0) {
-                    continue;
-                }
-                'places: for mirrored in [false, true] {
-                    for dy in 0..=h - pose.h {
+        // (the smallest object of the run that holds the pose as it faces, as `containing` picks; only when none does, the
+        // smallest that holds it mirrored. 2026-12-16: one pass over both let a smaller object that holds a piece only
+        // mirrored win over the art the piece is of, so a close-up drew mirrored every other frame, Recoome's Eraser Gun)
+        for mirrored in [false, true] {
+            let mut best: Option<(u32, u32, i32, i32)> = None;
+            for &(.., group) in &groups[start..end] {
+                for &at in group.objects.iter().filter(|at| usable(at)) {
+                    let object = &index.objects()[at as usize];
+                    let (w, h) = (usize::from(object.width), usize::from(object.height));
+                    let size = object.opaque();
+                    if size < opaque || w < pose.w || h < pose.h || best.is_some_and(|b| size >= b.0) {
+                        continue;
+                    }
+                    'places: for dy in 0..=h - pose.h {
                         for dx in 0..=w - pose.w {
                             if points.iter().all(|&(x, y)| {
                                 let ox = if mirrored { w - 1 - (x + dx) } else { x + dx };
                                 object.opaque_at(ox, y + dy)
                             }) {
-                                best = Some((size, at, dx as i32, dy as i32, mirrored));
+                                best = Some((size, at, dx as i32, dy as i32));
                                 break 'places;
                             }
                         }
                     }
                 }
             }
-        }
-        if let Some((_, at, dx, dy, mirrored)) = best {
-            return Some((at, dx, dy, mirrored));
+            if let Some((_, at, dx, dy)) = best {
+                return Some((at, dx, dy, mirrored));
+            }
         }
         start = end;
     }
