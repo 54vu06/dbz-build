@@ -4565,3 +4565,32 @@ edit("crates/ssd-hd/src/art.rs", [
  "        }\n"
  "        // The art of the layers draws under a fighter drawn as BG tiles that the art draws\n"),
 ])
+
+# ---- 2026-12-16：能力頁 7 招以上改兩欄（8 招時單欄列距只剩 13 px，比 16 px 的字小，名稱上下重疊）----
+# 原本一律單欄，列距 =（618−526）÷（招數−1），7 招 15 px、8 招 13 px 都小於字高。
+# 7 招以上改左右兩欄（先填左欄），每欄最多 4 列、列距 30 px；字級 18（8 個中文字 144 px，放得進 146 px 的名稱欄）。6 招以下維持原樣。
+edit("crates/ssd-menus/src/screens/status.rs", [
+("""fn techniques(list: &mut DrawList, techniques: &[Technique]) {
+    const FIRST: f32 = 526.0;
+    const LAST: f32 = 618.0;
+""",
+"""fn techniques(list: &mut DrawList, techniques: &[Technique]) {
+    const FIRST: f32 = 526.0;
+    const LAST: f32 = 618.0;
+    if techniques.len() >= 7 {
+        // Two columns, the left one filled first: each name ends before its own cost.
+        const SIZE: f32 = 18.0;
+        let rows = techniques.len().div_ceil(2);
+        let pitch = ((LAST - FIRST) / (rows.saturating_sub(1).max(1)) as f32).min(42.0);
+        for (i, technique) in techniques.iter().enumerate() {
+            let (column, row) = (i / rows, i % rows);
+            let y = FIRST + pitch * row as f32;
+            let (x, right) = if column == 0 { (724.0, 892.0) } else { (910.0, FIGURES_RIGHT) };
+            list.text(x, y, &technique.name, SIZE, palette::BLACK, Align::Left);
+            let cost = technique.cost.to_string();
+            list.text(right, y, &cost, SIZE, palette::BLACK, Align::Right);
+        }
+        return;
+    }
+"""),
+])
