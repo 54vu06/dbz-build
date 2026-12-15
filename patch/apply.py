@@ -4146,3 +4146,137 @@ edit("crates/ssd-menus/src/screens/status.rs", [
 ("""        ("BP", member.bp.to_string()),""",
 """        ("BP", member.bp.min(99_999_999).to_string()),"""),
 ])
+
+# ---- 2026-12-15：讀檔畫面（「用哪筆資料？」）的寬 BP ----
+# 讀檔畫面由 ROM 讀存檔（SRAM）裡的 24 位元 BP 顯示；自由成長的高位只存在附檔（ssd.mods），所以 BP 超過 16,777,215 時
+# 只顯示低 24 位元（實機：1.5 億顯示成 15782272）。修正：遊戲停在讀檔畫面（模式 $0E）時，主程式把三個存檔隊伍成員的
+# 「低 24 位元＋高位」寫進 7F:F2C0（標記 SSDl，8 組各 5 位元組；ROM 對 7F:F220–F2EF 無存取），其他時候清空。
+# 數字轉換（06:E969）認得這張表：顯示值取完整數值，畫面上限 99,999,999（與其他畫面相同）。
+edit("crates/ssd-game/src/routines/bcd.rs", [
+("""pub(crate) fn wide_bp_low(ctx: &mut Ctx<'_>) -> bool {
+    use crate::mods::state::{BLOCK, MARKER, MARKER_AT, enemy_record, party_record, record_high, side_record};
+    if !MARKER.iter().enumerate().all(|(k, &byte)| ctx.peek8(MARKER_AT + k as u32) == byte) {
+        return false;
+    }
+    let value = u32::from(ctx.read_dp8(0)) | u32::from(ctx.read_dp8(1)) << 8 | u32::from(ctx.read_dp8(2)) << 16;""",
+"""pub(crate) fn wide_bp_low(ctx: &mut Ctx<'_>) -> bool {
+    use crate::mods::state::{BLOCK, MARKER, MARKER_AT, enemy_record, party_record, record_high, side_record};
+    let value = u32::from(ctx.read_dp8(0)) | u32::from(ctx.read_dp8(1)) << 8 | u32::from(ctx.read_dp8(2)) << 16;
+    if saved_high(ctx, value) != 0 {
+        return true;
+    }
+    if !MARKER.iter().enumerate().all(|(k, &byte)| ctx.peek8(MARKER_AT + k as u32) == byte) {
+        return false;
+    }"""),
+("""pub(crate) const SHOWN_MARKER_AT: u32 = 0x7F_F280;""",
+"""/// The Continue screen's wide BP (`$7F:F2C0`, marker `SSDl`): while the game shows the saves to load, the host writes there
+/// the low 24 bits and the high part of each wide BP of the saves' parties (the high parts are kept by the sidecar, not by
+/// the battery save the screen reads), [`SAVED_SLOTS`] entries of 5 bytes; elsewhere the marker is clear.
+pub(crate) const SAVED_MARKER_AT: u32 = 0x7F_F2C0;
+pub(crate) const SAVED_MARKER: [u8; 4] = *b"SSDl";
+pub(crate) const SAVED_SLOTS: u32 = 8;
+
+/// The high part of the saved wide BP whose low 24 bits are `value` (0 for none, or off the Continue screen).
+fn saved_high(ctx: &Ctx<'_>, value: u32) -> u16 {
+    if !SAVED_MARKER.iter().enumerate().all(|(k, &byte)| ctx.peek8(SAVED_MARKER_AT + k as u32) == byte) {
+        return 0;
+    }
+    for slot in 0..SAVED_SLOTS {
+        let at = SAVED_MARKER_AT + 4 + 5 * slot;
+        let low = u32::from(ctx.peek8(at)) | u32::from(ctx.peek8(at + 1)) << 8 | u32::from(ctx.peek8(at + 2)) << 16;
+        let high = u16::from(ctx.peek8(at + 3)) | u16::from(ctx.peek8(at + 4)) << 8;
+        if high != 0 && low == value {
+            return high;
+        }
+    }
+    0
+}
+
+pub(crate) const SHOWN_MARKER_AT: u32 = 0x7F_F280;"""),
+("""    let value = u32::from(ctx.peek_dp8(0)) | u32::from(ctx.peek_dp8(1)) << 8 | u32::from(ctx.peek_dp8(2)) << 16;
+    if !MARKER.iter().enumerate().all(|(k, &byte)| ctx.peek8(MARKER_AT + k as u32) == byte) {
+        return u64::from(value);
+    }""",
+"""    let value = u32::from(ctx.peek_dp8(0)) | u32::from(ctx.peek_dp8(1)) << 8 | u32::from(ctx.peek_dp8(2)) << 16;
+    let saved = saved_high(ctx, value);
+    if saved != 0 {
+        return u64::from(value) | u64::from(saved) << 24;
+    }
+    if !MARKER.iter().enumerate().all(|(k, &byte)| ctx.peek8(MARKER_AT + k as u32) == byte) {
+        return u64::from(value);
+    }"""),
+])
+edit("crates/ssd-game/src/menu/driver.rs", [
+("""        let mut events = Vec::new();
+        let bound_now = !self.keeper.bound() && self.binding == Binding::Auto;
+        if bound_now {
+            let fresh = probe.field_free() && probe.field_mode();
+            events = self.keeper.bind(wram, labels, sram, &self.sidecar, fresh);
+        }""",
+"""        let mut events = Vec::new();
+        let bound_now = !self.keeper.bound() && self.binding == Binding::Auto;
+        if bound_now {
+            let fresh = probe.field_free() && probe.field_mode();
+            events = self.keeper.bind(wram, labels, sram, &self.sidecar, fresh);
+        }
+        events.extend(self.saved_wide_bp(wram, sram));"""),
+("""    /// The mod state of the save the bag is bound to. The markers are cleared first,""",
+"""    /// The table of the saves' wide BP for the Continue screen (`$7F:F2C0`, see `routines::bcd::saved_high`): on that screen
+    /// (game mode `$0E`), the low 24 bits and the high part of each party member of a good save whose sidecar entry keeps
+    /// a high part; elsewhere the table is cleared. Written only when work RAM differs.
+    fn saved_wide_bp(&self, wram: &[u8], sram: Option<&[u8]>) -> Vec<HostEvent> {
+        const AT: u32 = 0x7F_F2C0;
+        const LEN: usize = 4 + 5 * 8;
+        const PARTY_LIST: usize = 0x90;
+        let mut bytes = vec![0_u8; LEN];
+        let continue_screen =
+            wram.get(d::GAME_MODE as usize - 0x7E_0000).is_some_and(|mode| mode & 0x7F == 0x0E);
+        if continue_screen && let Some(sram) = sram {
+            let mut count = 0;
+            'slots: for slot in 0..ssd_save::SLOT_COUNT {
+                let base = ssd_save::SLOT_BASES[slot];
+                let Some(image) = sram.get(base..base + ssd_save::SLOT_LEN) else { continue };
+                if image[ssd_save::MARK_OFFSET..][..ssd_save::MARK.len()] != ssd_save::MARK {
+                    continue;
+                }
+                let at = ssd_save::CHECKSUM_OFFSET;
+                let checksum = u16::from_le_bytes([image[at], image[at + 1]]);
+                let Some(high) = self
+                    .mods_sidecar
+                    .entry_for(slot as u8, checksum)
+                    .and_then(|state| state.high.as_deref())
+                else {
+                    continue;
+                };
+                let party = &image[ssd_save::IMAGE_LEN + PARTY_LIST..][..9];
+                for (position, &id) in party.iter().enumerate() {
+                    if id == 0xFF {
+                        break;
+                    }
+                    let part = u16::from_le_bytes([high[2 * position], high[2 * position + 1]]);
+                    let record = usize::from(id) * ssd_save::RECORD_LEN + 7;
+                    if part == 0 || record + 3 > ssd_save::IMAGE_LEN {
+                        continue;
+                    }
+                    if count == 8 {
+                        break 'slots;
+                    }
+                    let entry = 4 + 5 * count;
+                    bytes[entry..entry + 3].copy_from_slice(&image[record..record + 3]);
+                    bytes[entry + 3..entry + 5].copy_from_slice(&part.to_le_bytes());
+                    count += 1;
+                }
+            }
+            if count > 0 {
+                bytes[..4].copy_from_slice(b"SSDl");
+            }
+        }
+        let at = (AT - 0x7E_0000) as usize;
+        if wram.get(at..at + LEN) == Some(&bytes[..]) {
+            return Vec::new();
+        }
+        vec![HostEvent::Wram { address: AT, bytes }]
+    }
+
+    /// The mod state of the save the bag is bound to. The markers are cleared first,"""),
+])
