@@ -4335,6 +4335,55 @@ edit("crates/ssd-hd/src/art.rs", [
                 let corner = ((at % width) as i32 - shown_col, (at / width) as i32 - shown_row);
                 cells.entry(corner).or_insert((usize::from(p.bg_char), x_flip, y_flip));
             }
+            // The characters a sprite in front hides whole (no pixel of theirs is seen): read from the tile map of the
+            // BG the seen ones are of, at the places of the characters' grid in the rows of the seen ones (and one
+            // character to each side), when the entry is of the same palette and its character is not blank
+            let palette = self.pixels[members[0]].bg_palette;
+            let regs_at = |row: i32| {
+                log.entries.iter().filter(|e| i32::from(e.scanline) <= row + 1).last().map(|e| &e.regs)
+            };
+            let char_of = |regs: &ssd_oracle::LineRegs, bg: usize, x: i32, y: i32| -> Option<(usize, bool, bool, u8)> {
+                if regs.bg_large_tiles[bg] {
+                    return None;
+                }
+                let line = (y + 1) as u16;
+                let (mx, my) = ((x as u16).wrapping_add(regs.bg_h_scroll[bg]), line.wrapping_add(regs.bg_v_scroll[bg]));
+                let entry = crate::bg::map_entry(&log.vram, regs, bg, mx, my);
+                let address = usize::from(regs.bg_char_base[bg].wrapping_add((entry & 0x3FF).wrapping_mul(16)) & 0x7FFF);
+                Some((address, entry & 0x4000 != 0, entry & 0x8000 != 0, ((entry >> 10) & 7) as u8))
+            };
+            let seen = members[0];
+            let (sx0, sy0) = ((seen % width) as i32, (seen / width) as i32);
+            let layer = regs_at(sy0).and_then(|regs| {
+                (0..2_usize).find(|&bg| {
+                    char_of(regs, bg, sx0, sy0).is_some_and(|(address, ..)| address == usize::from(self.pixels[seen].bg_char))
+                })
+            });
+            if let (Some(bg), Some(&(gx, gy))) = (layer, cells.keys().next()) {
+                let cx0 = cells.keys().map(|c| c.0).min().unwrap_or(gx) - 8;
+                let cx1 = cells.keys().map(|c| c.0).max().unwrap_or(gx) + 8;
+                let cy0 = cells.keys().map(|c| c.1).min().unwrap_or(gy);
+                let cy1 = cells.keys().map(|c| c.1).max().unwrap_or(gy);
+                let mut cy = cy0;
+                while cy <= cy1 {
+                    let mut cx = cx0;
+                    while cx <= cx1 {
+                        let inside = cx >= 0 && cy >= 0 && cx + 7 < width as i32 && cy + 7 < height as i32;
+                        if inside && !cells.contains_key(&(cx, cy)) {
+                            if let Some((address, x_flip, y_flip, entry_palette)) =
+                                regs_at(cy).and_then(|regs| char_of(regs, bg, cx, cy))
+                            {
+                                let blank = log.vram.get(address..address + 16).is_none_or(|d| d.iter().all(|&w| w == 0));
+                                if entry_palette == palette && !blank {
+                                    cells.insert((cx, cy), (address, x_flip, y_flip));
+                                }
+                            }
+                        }
+                        cx += 8;
+                    }
+                    cy += 8;
+                }
+            }
             let mut dots: Vec<(usize, usize, u8)> = Vec::new();
             for (&(cx, cy), &(base, x_flip, y_flip)) in &cells {
                 let Some(data) = log.vram.get(base..base + 16) else { continue };
