@@ -168,6 +168,22 @@ edit("crates/ssd-catalogue/src/enemies.rs", [
         };"""),
 ])
 
+# ---- 第八輪補充（T60）：清單取用 22:C150→22:EC80 把單位 31（基紐）改指 02:BB99（最後一格空白，身體交換由重組程式補上）；
+# catalogue 照 ROM 改讀，HD 能力頁才不會出現兩次身體交換（02:FFEA 那份最後一格是 2E，只給敵方用）。----
+edit("crates/ssd-catalogue/src/enemies.rs", [
+("""        enemies.push(Enemy {""",
+"""        // T60: the list fetch (22:C150, then 22:EC80) hands unit $31 another list (CPX #$0062; BNE; LDA #list; RTL).
+        let (start, end) = match rom.slice(0x22_EC80, 9) {
+            Ok(code) if id == 0x31 && code[..6] == [0xE0, 0x62, 0x00, 0xD0, 0x04, 0xA9] && code[8] == 0x6B => {
+                let at = 0x02_0000 | u32::from(code[6]) | u32::from(code[7]) << 8;
+                let next = command_pointers.iter().copied().filter(|&p| p > at).min().unwrap_or(lists_end);
+                (at, next.min(at + 64).min((at | 0xFFFF) + 1))
+            }
+            _ => (start, end),
+        };
+        enemies.push(Enemy {"""),
+])
+
 # （第三輪「native_palette」已移除：改用 ROM 自己的 09:D300 / 09:E300 調色盤，見上方 art.rs 修改）
 # ---- 第四輪：存檔格式改為本改版 ROM 的新版面（12 人隊伍使存檔變大），否則讀檔後道具袋綁不上 ----
 # 本版 ROM：標頭 SRAM 32KB；存檔欄位起點 $0100/$0700/$0D00，每欄 $5D0（影像 $4D0 + 頁 $100），備份在 +$1400，
@@ -276,16 +292,9 @@ edit("crates/ssd-game/src/menu/status.rs", [
         let ginyu = high == 0
             && !in_set(unit)
             && (unit == 0x31 || (at(0x7E_F820) == 0xA5 && at(0x7E_F821) == offset));
-        // 11:95E3 (with fix_ginyu_dup.py, 11:94C0): fewer than 3 slots (Ginyu) or 5 (the others) make 5; Ginyu's own
-        // list, whose last slot is already 2E, gets one more slot (2F over that 2E, then 2E), the others' lists two.
+        // 11:95E3: fewer than 3 slots (Ginyu) or 5 (the others) make 5.
         let total = if ginyu {
-            if count < 3 {
-                5
-            } else if list.get(usize::from(count)) == Some(&0x2E) {
-                count + 1
-            } else {
-                count + 2
-            }
+            if count < 3 { 5 } else { count + 2 }
         } else if count < 5 {
             5
         } else {
