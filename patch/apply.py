@@ -4352,14 +4352,18 @@ edit("crates/ssd-hd/src/art.rs", [
                 let address = usize::from(regs.bg_char_base[bg].wrapping_add((entry & 0x3FF).wrapping_mul(16)) & 0x7FFF);
                 Some((address, entry & 0x4000 != 0, entry & 0x8000 != 0, ((entry >> 10) & 7) as u8))
             };
-            let seen = members[0];
-            let (sx0, sy0) = ((seen % width) as i32, (seen / width) as i32);
-            let layer = regs_at(sy0).and_then(|regs| {
-                (0..2_usize).find(|&bg| {
-                    char_of(regs, bg, sx0, sy0).is_some_and(|(address, ..)| address == usize::from(self.pixels[seen].bg_char))
+            // (the frame of a wide view is wider than the PPU's 256 pixels: the BG and the offset from the frame's x to the
+            // PPU's are the ones whose tile map gives the characters of a few seen pixels)
+            let samples: Vec<usize> = [0, members.len() / 3, members.len() * 2 / 3, members.len() - 1].map(|k| members[k]).to_vec();
+            let fits = |bg: usize, off: i32| {
+                samples.iter().all(|&at| {
+                    let (x, y) = ((at % width) as i32, (at / width) as i32);
+                    regs_at(y).and_then(|regs| char_of(regs, bg, x + off, y))
+                        .is_some_and(|(address, ..)| address == usize::from(self.pixels[at].bg_char))
                 })
-            });
-            if let Some(bg) = layer {
+            };
+            let layer = (0..2_usize).find_map(|bg| (-320..=320).find(|&off| fits(bg, off)).map(|off| (bg, off)));
+            if let Some((bg, off)) = layer {
                 // (flood over the grid from the seen characters: the next ones, sides and corners, that are of the
                 // palette and not blank, at most 64 pixels past the seen ones)
                 let cx0 = cells.keys().map(|c| c.0).min().unwrap_or(0) - 64;
@@ -4375,7 +4379,7 @@ edit("crates/ssd-hd/src/art.rs", [
                             continue;
                         }
                         if let Some((address, x_flip, y_flip, entry_palette)) =
-                            regs_at(cy).and_then(|regs| char_of(regs, bg, cx, cy))
+                            regs_at(cy).and_then(|regs| char_of(regs, bg, cx + off, cy))
                         {
                             let blank = log.vram.get(address..address + 16).is_none_or(|d| d.iter().all(|&w| w == 0));
                             if entry_palette == palette && !blank {
@@ -4440,8 +4444,8 @@ edit("crates/ssd-hd/src/art.rs", [
             if let Some(path) = std::env::var_os("SSD_BGF_DIAG") {
                 use std::io::Write as _;
                 if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
-                    let _ = writeln!(f, "G members={} cells={} layer={:?} org=({},{}) size={}x{} pal={} key={} cand={}",
-                        members.len(), cells.len(), layer, x0, y0, w, h, palette, pose.key, self.candidates(&pose).len());
+                    let _ = writeln!(f, "G members={} cells={} layer={:?} claimed={} org=({},{}) size={}x{} pal={} key={} cand={}",
+                        members.len(), cells.len(), layer, claimed.len(), x0, y0, w, h, palette, pose.key, self.candidates(&pose).len());
                     for row in diag_arr.chunks(w) {
                         let _ = writeln!(f, "{}", row.iter().map(|c| format!("{c:x}")).collect::<String>());
                     }
