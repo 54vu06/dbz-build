@@ -276,10 +276,18 @@ edit("crates/ssd-game/src/menu/status.rs", [
         let ginyu = high == 0
             && !in_set(unit)
             && (unit == 0x31 || (at(0x7E_F820) == 0xA5 && at(0x7E_F821) == offset));
+        // 11:95E3 (with fix_ginyu_dup.py, 11:94C0): fewer than 3 slots (Ginyu) or 5 (the others) make 5; Ginyu's own
+        // list, whose last slot is already 2E, gets one more slot (2F over that 2E, then 2E), the others' lists two.
         let total = if ginyu {
-            if count < 3 { count } else { count + 2 }
+            if count < 3 {
+                5
+            } else if list.get(usize::from(count)) == Some(&0x2E) {
+                count + 1
+            } else {
+                count + 2
+            }
         } else if count < 5 {
-            count
+            5
         } else {
             count + 1
         };
