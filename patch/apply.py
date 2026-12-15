@@ -4086,24 +4086,38 @@ fn dilate(canvas: &[f32], width: usize, height: usize, reach_x: usize, reach_y: 
 print("patch OK")
 
 # ---- 2026-12-15（實機補測發現）----
-# (1) 背景圖層畫的敵人（後排）腳爪壓在影子上時，原版是背景蓋住影子精靈；HD 爪子形狀不同，原爪子位置露出 HD 地面，
-#     影子上出現一個個小方塊。改為：影子輪廓內被背景人物圖（picture）蓋住的像素也畫影子，畫完再把這些像素的人物圖重畫一次
-#     （人物圖不透明處照舊蓋在影子上，透明處露出影子）。
+# (1) 4~5 隻敵人時，後排敵人由 BG 圖層繪製（pose.bg）。原版 BG 人物的腳爪像素蓋在影子精靈前面；HD 的爪子形狀與原版不同，
+#     原版爪子位置在 HD 爪子以外的像素既沒畫影子、也沒有人物圖 → 露出地面，影子上出現一個個小方塊（實機與無頭皆可見）。
+#     SSD_SHADOW_DIAG 診斷確認：這些像素是「BG、優先權勝過影子精靈、無精靈」。
+#     修正：影子輪廓（或平滑橢圓）內、落在 BG 繪製人物姿勢輪廓內的像素，比照被精靈人物蓋住的像素畫影子；
+#     人物圖在影子之後才畫（draw_objects），不透明處照舊蓋在影子上。其他 BG 前景（非人物）不受影響。
 # (2) HD 能力頁 BP 依使用者規則畫面上限 99,999,999（實際數值不變）。
 edit("crates/ssd-hd/src/art/draw.rs", [
-("""    x_offset: i32,
+("""    shadows: &[&Pose],
+    others: u128,
+    x_offset: i32,
     clip: (i32, i32, i32, i32),
 ) {
-    for &pose in shadows {
-        let (w, h) = (pose.w as i32 + 2 * SHADOW_MARGIN, pose.h as i32 + 2 * SHADOW_MARGIN);""",
-"""    x_offset: i32,
+    for &pose in shadows {""",
+"""    shadows: &[&Pose],
+    others: u128,
+    bg_fighters: &[&Pose],
+    x_offset: i32,
     clip: (i32, i32, i32, i32),
-) -> Vec<usize> {
-    // The pixels of a picture (a fighter the game draws on a background layer) in front of a shadow's silhouette: the
-    // shadow is drawn there too, and the caller draws the picture again over it (its art is not the original's shape)
-    let mut under_pictures = Vec::new();
-    for &pose in shadows {
-        let (w, h) = (pose.w as i32 + 2 * SHADOW_MARGIN, pose.h as i32 + 2 * SHADOW_MARGIN);"""),
+) {
+    // Whether the frame pixel (fx, fy) is in the silhouette of a fighter the game draws as BG tiles (drawn after the
+    // shadows, from its art: where its art is clear, the shadow under it shows)
+    let in_bg_fighter = |fx: i32, fy: i32| {
+        bg_fighters.iter().any(|f| {
+            let (x, y) = (fx - f.org.0, fy - f.org.1 - ROW_OF_CAPTURE);
+            x >= 0
+                && y >= 0
+                && x < f.w as i32
+                && y < f.h as i32
+                && f.arr[(y * f.w as i32 + x) as usize] != 0
+        })
+    };
+    for &pose in shadows {"""),
 ("""                    covered.push(at);
                     solid[at] = f32::from(u8::from(inside));
                 } else if here.oam == NO_OBJECT && here.beaten_by(pose.priority) {""",
@@ -4111,89 +4125,24 @@ edit("crates/ssd-hd/src/art/draw.rs", [
                     solid[at] = f32::from(u8::from(inside));
                 } else if (inside || smooth.is_some())
                     && here.oam == NO_OBJECT
-                    && here.picture != NO_PICTURE
                     && !here.beaten_by(pose.priority)
+                    && in_bg_fighter(x0 + x, y0 + y)
                 {
+                    // Under a fighter drawn as BG tiles: the same
                     covered.push(at);
                     solid[at] = f32::from(u8::from(inside));
-                    under_pictures.push(index);
                 } else if here.oam == NO_OBJECT && here.beaten_by(pose.priority) {"""),
-("""        let shape = Shape { x0, y0, w, h, grid, solid, smooth, colour };
-        paint(rgba, scale, frame, pixels, clip, &shape);
-    }
-}""",
-"""        let shape = Shape { x0, y0, w, h, grid, solid, smooth, colour };
-        paint(rgba, scale, frame, pixels, clip, &shape);
-    }
-    under_pictures
-}"""),
 ])
 edit("crates/ssd-hd/src/art.rs", [
 ("""        draw_shadows(&mut hd.rgba, scale, frame, &self.pixels, &shadows, others, x_offset, clip);""",
-"""        let under_pictures =
-            draw_shadows(&mut hd.rgba, scale, frame, &self.pixels, &shadows, others, x_offset, clip);
-        if !under_pictures.is_empty() {
-            let mut keep = vec![false; self.pixels.len()];
-            for at in under_pictures {
-                keep[at] = true;
-            }
-            let only: Vec<ArtPixel> = self
-                .pixels
-                .iter()
-                .zip(&keep)
-                .map(|(p, &k)| if k { *p } else { ArtPixel { picture: NO_PICTURE, ..*p } })
-                .collect();
-            draw_pictures(&mut hd.rgba, scale, self.width, &only, &images);
-        }"""),
+"""        let bg_fighters: Vec<&Pose> = found
+            .iter()
+            .filter(|(pose, at)| *at != SHADOW && pose.bg)
+            .map(|(pose, _)| pose)
+            .collect();
+        draw_shadows(&mut hd.rgba, scale, frame, &self.pixels, &shadows, others, &bg_fighters, x_offset, clip);"""),
 ])
 edit("crates/ssd-menus/src/screens/status.rs", [
 ("""        ("BP", member.bp.to_string()),""",
 """        ("BP", member.bp.min(99_999_999).to_string()),"""),
-])
-
-# ---- 診斷（SSD_SHADOW_DIAG）：影子方框內每個像素的歸類（腳爪方塊調查用） ----
-edit("crates/ssd-hd/src/art/draw.rs", [
-("""        let Some(colour) = known else { continue };
-        for at in covered {
-            grid[at] = Some(colour);
-        }""",
-"""        if let Some(path) = std::env::var_os("SSD_SHADOW_DIAG") {
-            use std::fmt::Write as _;
-            let mut text = format!("SHADOW box {x0},{y0} {w}x{h} smooth {} prio {}\\n", smooth.is_some(), pose.priority);
-            for y in 0..h {
-                for x in 0..w {
-                    let at = (y * w + x) as usize;
-                    let ch = match at_frame(frame, pixels, clip, x0 + x, y0 + y) {
-                        None => 'n',
-                        Some((here, _)) => {
-                            let inside = x >= SHADOW_MARGIN && y >= SHADOW_MARGIN && x < w - SHADOW_MARGIN && y < h - SHADOW_MARGIN
-                                && pose.arr[((y - SHADOW_MARGIN) * pose.w as i32 + x - SHADOW_MARGIN) as usize] != 0;
-                            if here.oam != NO_OBJECT && pose.sprites >> here.oam & 1 != 0 {
-                                if inside { 'S' } else { 's' }
-                            } else if here.oam != NO_OBJECT && others >> here.oam & 1 != 0 {
-                                if inside { 'F' } else { 'f' }
-                            } else if here.oam != NO_OBJECT {
-                                'o'
-                            } else if here.picture != NO_PICTURE {
-                                if here.beaten_by(pose.priority) { 'P' } else { 'p' }
-                            } else if here.beaten_by(pose.priority) {
-                                if inside { 'G' } else { 'g' }
-                            } else {
-                                'b'
-                            }
-                        }
-                    };
-                    text.push(ch);
-                    let _ = at;
-                }
-                text.push('\\n');
-            }
-            let mut name = path.clone();
-            name.push(format!(".{x0}_{y0}"));
-            let _ = std::fs::write(name, text);
-        }
-        let Some(colour) = known else { continue };
-        for at in covered {
-            grid[at] = Some(colour);
-        }"""),
 ])
