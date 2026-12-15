@@ -4084,3 +4084,69 @@ fn dilate(canvas: &[f32], width: usize, height: usize, reach_x: usize, reach_y: 
 ])
 
 print("patch OK")
+
+# ---- 2026-12-15（實機補測發現）----
+# (1) 背景圖層畫的敵人（後排）腳爪壓在影子上時，原版是背景蓋住影子精靈；HD 爪子形狀不同，原爪子位置露出 HD 地面，
+#     影子上出現一個個小方塊。改為：影子輪廓內被背景人物圖（picture）蓋住的像素也畫影子，畫完再把這些像素的人物圖重畫一次
+#     （人物圖不透明處照舊蓋在影子上，透明處露出影子）。
+# (2) HD 能力頁 BP 依使用者規則畫面上限 99,999,999（實際數值不變）。
+edit("crates/ssd-hd/src/art/draw.rs", [
+("""    x_offset: i32,
+    clip: (i32, i32, i32, i32),
+) {
+    for &pose in shadows {
+        let (w, h) = (pose.w as i32 + 2 * SHADOW_MARGIN, pose.h as i32 + 2 * SHADOW_MARGIN);""",
+"""    x_offset: i32,
+    clip: (i32, i32, i32, i32),
+) -> Vec<usize> {
+    // The pixels of a picture (a fighter the game draws on a background layer) in front of a shadow's silhouette: the
+    // shadow is drawn there too, and the caller draws the picture again over it (its art is not the original's shape)
+    let mut under_pictures = Vec::new();
+    for &pose in shadows {
+        let (w, h) = (pose.w as i32 + 2 * SHADOW_MARGIN, pose.h as i32 + 2 * SHADOW_MARGIN);"""),
+("""                    covered.push(at);
+                    solid[at] = f32::from(u8::from(inside));
+                } else if here.oam == NO_OBJECT && here.beaten_by(pose.priority) {""",
+"""                    covered.push(at);
+                    solid[at] = f32::from(u8::from(inside));
+                } else if (inside || smooth.is_some())
+                    && here.oam == NO_OBJECT
+                    && here.picture != NO_PICTURE
+                    && !here.beaten_by(pose.priority)
+                {
+                    covered.push(at);
+                    solid[at] = f32::from(u8::from(inside));
+                    under_pictures.push(index);
+                } else if here.oam == NO_OBJECT && here.beaten_by(pose.priority) {"""),
+("""        let shape = Shape { x0, y0, w, h, grid, solid, smooth, colour };
+        paint(rgba, scale, frame, pixels, clip, &shape);
+    }
+}""",
+"""        let shape = Shape { x0, y0, w, h, grid, solid, smooth, colour };
+        paint(rgba, scale, frame, pixels, clip, &shape);
+    }
+    under_pictures
+}"""),
+])
+edit("crates/ssd-hd/src/art.rs", [
+("""        draw_shadows(&mut hd.rgba, scale, frame, &self.pixels, &shadows, others, x_offset, clip);""",
+"""        let under_pictures =
+            draw_shadows(&mut hd.rgba, scale, frame, &self.pixels, &shadows, others, x_offset, clip);
+        if !under_pictures.is_empty() {
+            let mut keep = vec![false; self.pixels.len()];
+            for at in under_pictures {
+                keep[at] = true;
+            }
+            let only: Vec<ArtPixel> = self
+                .pixels
+                .iter()
+                .zip(&keep)
+                .map(|(p, &k)| if k { *p } else { ArtPixel { picture: NO_PICTURE, ..*p } })
+                .collect();
+            draw_pictures(&mut hd.rgba, scale, self.width, &only, &images);
+        }"""),
+])
+edit("crates/ssd-menus/src/screens/status.rs", [
+("""        ("BP", member.bp.to_string()),""",
+"""        ("BP", member.bp.min(99_999_999).to_string()),"""),
+])
