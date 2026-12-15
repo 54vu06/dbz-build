@@ -4448,3 +4448,87 @@ edit("crates/ssd-hd/src/art.rs", [
         for members in groups {
             if members.len() < 40 {"""),
 ])
+
+# ---- 2026-12-16：超賽達爾（我方達爾變身後）的頭像用 HD 金髮圖（使用者決定：素材包達爾黑髮改金色）----
+# T60 的 21:8141（$7E:FAF8=$A5 且頭像組是 16:8A9B 時）把解壓後的頭像組換成 21:8200 的金髮圖塊（0x400 位元組，色號重排），
+# 美術包認不得這組圖塊 → 退回像素圖。開美術包時若 ROM 有這段換圖程式、資料目錄 art-override\faces\ 有
+# face-8A9B-1-ssj.png，就把 21:8200 登記成頭像資產（鍵值照 ROM 圖塊算），圖片沿用 face-8A9B-1 的格位、改用這張金髮圖。
+edit("crates/ssd-hd/src/pack.rs", [
+("""/// Where the pack lists its own pose variants.""",
+"""/// T60 (`21:8141`): while Vegeta is a Super Saiyan (`$7E:FAF8` = `$A5`) the face set `16:8A9B` is replaced by the 32 tiles
+/// at `21:8200`, his face with gold hair in other colour indices: the pack has no art for them. The bus address of those
+/// tiles, the asset of the original set and the picture of it they show, and the start of the hack's code.
+const GOLD_VEGETA_FACE: (u32, &str, &str) = (0x21_8200, "portrait/16:8A9B/4bpp", "face-8A9B-1");
+const GOLD_VEGETA_LOADER: (u32, &[u8]) =
+    (0x21_8141, &[0x22, 0x8C, 0xC6, 0x00, 0x8B, 0xE2, 0x20, 0xC2, 0x10, 0xAF, 0xF8, 0xFA, 0x7E]);
+/// The folder of [`ART_OVERRIDE`] with the art of those tiles, and its file: the pack's `face-8A9B-1` with the hair gold.
+pub const GOLD_VEGETA_DIR: &str = "faces";
+pub const GOLD_VEGETA_ART: &str = "face-8A9B-1-ssj.png";
+
+impl Pack {
+    /// The pack with the gold-haired face set of [`GOLD_VEGETA_FACE`] bound to the art `dir`/[`GOLD_VEGETA_DIR`]/
+    /// [`GOLD_VEGETA_ART`] (`dir` is [`ART_OVERRIDE`]), in the cells of the original's picture, when `rom` has the hack's
+    /// code and the art is there; as it was otherwise.
+    #[must_use]
+    pub fn with_gold_vegeta_face(mut self, rom: &[u8], dir: &Path) -> Self {
+        let offset = |bus: u32| (((bus >> 16) & 0x7F) as usize) * 0x8000 + (bus as usize & 0x7FFF);
+        let (loader, code) = GOLD_VEGETA_LOADER;
+        if rom.get(offset(loader)..offset(loader) + code.len()) != Some(code) {
+            return self;
+        }
+        let art = dir.join(GOLD_VEGETA_DIR).join(GOLD_VEGETA_ART);
+        if !art.is_file() {
+            log::warn!("HD art: {} is missing, Super Vegeta's face keeps the game's pixels", art.display());
+            return self;
+        }
+        let art = std::path::absolute(&art).unwrap_or(art).to_string_lossy().into_owned();
+        let (bus, original, name) = GOLD_VEGETA_FACE;
+        let Some(bytes) = rom.get(offset(bus)..offset(bus) + 0x400) else { return self };
+        let mut assets = self.index.assets().to_vec();
+        let Some(source) = assets.iter().find(|asset| asset.id == original).cloned() else { return self };
+        let id = format!("portrait/{:02X}:{:04X}/4bpp", bus >> 16, bus & 0xFFFF);
+        let shown: Vec<_> = self
+            .art
+            .pictures()
+            .iter()
+            .filter(|picture| picture.asset == original && picture.name == name)
+            .map(|picture| crate::art_index::Picture {
+                asset: id.clone(),
+                name: format!("{name}-ssj"),
+                art: art.clone(),
+                ..picture.clone()
+            })
+            .collect();
+        if shown.is_empty() {
+            return self;
+        }
+        let keys = bytes
+            .chunks_exact(32)
+            .map(|tile| {
+                let words: Vec<u16> = tile.chunks_exact(2).map(|word| u16::from_le_bytes([word[0], word[1]])).collect();
+                word_key(&words)
+            })
+            .collect();
+        let mut pictures = self.art.pictures().to_vec();
+        pictures.extend(shown);
+        assets.push(Asset { id: id.clone(), keys, ..source });
+        log::info!("HD art: the gold-haired face set {id} takes {art}");
+        self.index = Index::new(assets);
+        self.art = crate::art_index::ArtIndex::new(pictures, self.art.objects().to_vec());
+        self
+    }
+}
+
+/// Where the pack lists its own pose variants."""),
+])
+edit("crates/ssd-app/src/hd_art.rs", [
+("""                .with_remapped_faces(rom)
+        });""",
+ """                .with_remapped_faces(rom)
+                .with_gold_vegeta_face(rom, &overrides)
+        });"""),
+])
+edit("launcher/src/main.rs", [
+("""            || [ART_SUPER_VEGETA, ART_GOKU, ART_ENDING_GOKU, ART_VARIANTS, ART_SSJ_LIGHTNING, ART_SUPER_GOHAN].iter().any(|folder| {""",
+ """            || [ART_SUPER_VEGETA, ART_GOKU, ART_ENDING_GOKU, ART_VARIANTS, ART_SSJ_LIGHTNING, ART_SUPER_GOHAN, "faces"].iter().any(|folder| {"""),
+])
