@@ -4448,21 +4448,3 @@ edit("crates/ssd-hd/src/art.rs", [
         for members in groups {
             if members.len() < 40 {"""),
 ])
-# （暫時診斷：SSD_BGF_DIAG）
-edit("crates/ssd-hd/src/art.rs", [
-("""            let pose = poses::bg_pose(arr, w, h, (x0 as i32, y0 as i32 + 1), palette);
-            if !self.candidates(&pose).is_empty() {""",
-"""            let diag_arr = arr.clone();
-            let pose = poses::bg_pose(arr, w, h, (x0 as i32, y0 as i32 + 1), palette);
-            if let Some(path) = std::env::var_os("SSD_BGF_DIAG") {
-                use std::io::Write as _;
-                if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
-                    let _ = writeln!(f, "G members={} cells={} layer={:?} claimed={} org=({},{}) size={}x{} pal={} key={} cand={}",
-                        members.len(), cells.len(), layer, claimed.len(), x0, y0, w, h, palette, pose.key, self.candidates(&pose).len());
-                    for row in diag_arr.chunks(w) {
-                        let _ = writeln!(f, "{}", row.iter().map(|c| format!("{c:x}")).collect::<String>());
-                    }
-                }
-            }
-            if !self.candidates(&pose).is_empty() {"""),
-])
