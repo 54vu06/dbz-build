@@ -4151,6 +4151,7 @@ edit("crates/ssd-menus/src/screens/status.rs", [
 # 讀檔畫面由 ROM 讀存檔（SRAM）裡的 24 位元 BP 顯示；自由成長的高位只存在附檔（ssd.mods），所以 BP 超過 16,777,215 時
 # 只顯示低 24 位元（實機：1.5 億顯示成 15782272）。修正：遊戲停在讀檔畫面（模式 $0E）時，主程式把三個存檔隊伍成員的
 # 「低 24 位元＋高位」寫進 7F:F2C0（標記 SSDl，8 組各 5 位元組；ROM 對 7F:F220–F2EF 無存取），其他時候清空。
+# 讀檔後的隊伍確認畫面是模式 $03（遊戲中的能力畫面也是 $03，但那時本局的 SSDm 區塊已啟用，不寫此表）。
 # 數字轉換（06:E969）認得這張表：顯示值取完整數值，畫面上限 99,999,999（與其他畫面相同）。
 edit("crates/ssd-game/src/routines/bcd.rs", [
 ("""pub(crate) fn wide_bp_low(ctx: &mut Ctx<'_>) -> bool {
@@ -4229,8 +4230,13 @@ edit("crates/ssd-game/src/menu/driver.rs", [
         const LEN: usize = 4 + 5 * 8;
         const PARTY_LIST: usize = 0x90;
         let mut bytes = vec![0_u8; LEN];
-        let continue_screen =
-            wram.get(d::GAME_MODE as usize - 0x7E_0000).is_some_and(|mode| mode & 0x7F == 0x0E);
+        // The Continue screen (`$0E`) and the menus it goes through before the map (`$03`: the party of the slot, to
+        // confirm). The menus of a run are `$03` too (the Status screen): there the run's own block is live and the table
+        // is not written.
+        let continue_screen = wram
+            .get(d::GAME_MODE as usize - 0x7E_0000)
+            .is_some_and(|mode| matches!(mode & 0x7F, 0x0E | 0x03))
+            && !crate::mods::state::block_live(wram);
         if continue_screen && let Some(sram) = sram {
             let mut count = 0;
             'slots: for slot in 0..ssd_save::SLOT_COUNT {
