@@ -4450,17 +4450,17 @@ edit("crates/ssd-hd/src/art.rs", [
 ])
 
 # ---- 2026-12-16：超賽達爾（我方達爾變身後）的頭像用 HD 金髮圖（使用者決定：素材包達爾黑髮改金色）----
-# T60 的 21:8141（$7E:FAF8=$A5 且頭像組是 16:8A9B 時）把解壓後的頭像組換成 21:8200 的金髮圖塊（0x400 位元組，色號重排），
+# T60 的 21:8140（$7E:FAF8=$A5 且頭像組是 16:8A9B 時）把解壓後的頭像組換成 21:8200 的金髮圖塊（0x400 位元組，色號重排），
 # 美術包認不得這組圖塊 → 退回像素圖。開美術包時若 ROM 有這段換圖程式、資料目錄 art-override\faces\ 有
 # face-8A9B-1-ssj.png，就把 21:8200 登記成頭像資產（鍵值照 ROM 圖塊算），圖片沿用 face-8A9B-1 的格位、改用這張金髮圖。
 edit("crates/ssd-hd/src/pack.rs", [
 ("""/// Where the pack lists its own pose variants.""",
-"""/// T60 (`21:8141`): while Vegeta is a Super Saiyan (`$7E:FAF8` = `$A5`) the face set `16:8A9B` is replaced by the 32 tiles
+"""/// T60 (`21:8140`): while Vegeta is a Super Saiyan (`$7E:FAF8` = `$A5`) the face set `16:8A9B` is replaced by the 32 tiles
 /// at `21:8200`, his face with gold hair in other colour indices: the pack has no art for them. The bus address of those
 /// tiles, the asset of the original set and the picture of it they show, and the start of the hack's code.
 const GOLD_VEGETA_FACE: (u32, &str, &str) = (0x21_8200, "portrait/16:8A9B/4bpp", "face-8A9B-1");
 const GOLD_VEGETA_LOADER: (u32, &[u8]) =
-    (0x21_8141, &[0x22, 0x8C, 0xC6, 0x00, 0x8B, 0xE2, 0x20, 0xC2, 0x10, 0xAF, 0xF8, 0xFA, 0x7E]);
+    (0x21_8140, &[0x22, 0x8C, 0xC6, 0x00, 0x08, 0x8B, 0xE2, 0x20, 0xC2, 0x10, 0xAF, 0xF8, 0xFA, 0x7E]);
 /// The folder of [`ART_OVERRIDE`] with the art of those tiles, and its file: the pack's `face-8A9B-1` with the hair gold.
 pub const GOLD_VEGETA_DIR: &str = "faces";
 pub const GOLD_VEGETA_ART: &str = "face-8A9B-1-ssj.png";
