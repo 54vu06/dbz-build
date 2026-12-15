@@ -4336,8 +4336,8 @@ edit("crates/ssd-hd/src/art.rs", [
                 cells.entry(corner).or_insert((usize::from(p.bg_char), x_flip, y_flip));
             }
             // The characters a sprite in front hides whole (no pixel of theirs is seen): read from the tile map of the
-            // BG the seen ones are of, at the places of the characters' grid in the rows of the seen ones (and one
-            // character to each side), when the entry is of the same palette and its character is not blank
+            // BG the seen ones are of, on the characters' grid next to the seen ones, when the entry is of the same
+            // palette and its character is not blank
             let palette = self.pixels[members[0]].bg_palette;
             let regs_at = |row: i32| {
                 log.entries.iter().filter(|e| i32::from(e.scanline) <= row + 1).last().map(|e| &e.regs)
@@ -4359,31 +4359,38 @@ edit("crates/ssd-hd/src/art.rs", [
                     char_of(regs, bg, sx0, sy0).is_some_and(|(address, ..)| address == usize::from(self.pixels[seen].bg_char))
                 })
             });
-            if let (Some(bg), Some(&(gx, gy))) = (layer, cells.keys().next()) {
-                let cx0 = cells.keys().map(|c| c.0).min().unwrap_or(gx) - 8;
-                let cx1 = cells.keys().map(|c| c.0).max().unwrap_or(gx) + 8;
-                let cy0 = cells.keys().map(|c| c.1).min().unwrap_or(gy);
-                let cy1 = cells.keys().map(|c| c.1).max().unwrap_or(gy);
-                let mut cy = cy0;
-                while cy <= cy1 {
-                    let mut cx = cx0;
-                    while cx <= cx1 {
+            if let Some(bg) = layer {
+                // (flood over the grid from the seen characters: the next ones, sides and corners, that are of the
+                // palette and not blank, at most 64 pixels past the seen ones)
+                let cx0 = cells.keys().map(|c| c.0).min().unwrap_or(0) - 64;
+                let cx1 = cells.keys().map(|c| c.0).max().unwrap_or(0) + 64;
+                let cy0 = cells.keys().map(|c| c.1).min().unwrap_or(0) - 64;
+                let cy1 = cells.keys().map(|c| c.1).max().unwrap_or(0) + 64;
+                let mut stack: Vec<(i32, i32)> = cells.keys().copied().collect();
+                while let Some((x, y)) = stack.pop() {
+                    for (dx, dy) in [(-8, 0), (8, 0), (0, -8), (0, 8), (-8, -8), (8, -8), (-8, 8), (8, 8)] {
+                        let (cx, cy) = (x + dx, y + dy);
                         let inside = cx >= 0 && cy >= 0 && cx + 7 < width as i32 && cy + 7 < height as i32;
-                        if inside && !cells.contains_key(&(cx, cy)) {
-                            if let Some((address, x_flip, y_flip, entry_palette)) =
-                                regs_at(cy).and_then(|regs| char_of(regs, bg, cx, cy))
-                            {
-                                let blank = log.vram.get(address..address + 16).is_none_or(|d| d.iter().all(|&w| w == 0));
-                                if entry_palette == palette && !blank {
-                                    cells.insert((cx, cy), (address, x_flip, y_flip));
-                                }
+                        if !inside || cx < cx0 || cx > cx1 || cy < cy0 || cy > cy1 || cells.contains_key(&(cx, cy)) {
+                            continue;
+                        }
+                        if let Some((address, x_flip, y_flip, entry_palette)) =
+                            regs_at(cy).and_then(|regs| char_of(regs, bg, cx, cy))
+                        {
+                            let blank = log.vram.get(address..address + 16).is_none_or(|d| d.iter().all(|&w| w == 0));
+                            if entry_palette == palette && !blank {
+                                cells.insert((cx, cy), (address, x_flip, y_flip));
+                                stack.push((cx, cy));
                             }
                         }
-                        cx += 8;
                     }
-                    cy += 8;
                 }
             }
+            // (a fighter a sprite cuts in two pieces is one pose: the piece found after is left out)
+            if cells.keys().any(|c| claimed.contains(c)) {
+                continue;
+            }
+            claimed.extend(cells.keys().copied());
             let mut dots: Vec<(usize, usize, u8)> = Vec::new();
             for (&(cx, cy), &(base, x_flip, y_flip)) in &cells {
                 let Some(data) = log.vram.get(base..base + 16) else { continue };
@@ -4414,4 +4421,13 @@ edit("crates/ssd-hd/src/art.rs", [
             for &(x, y, color) in &dots {
                 arr[(y - y0) * w + (x - x0)] = color;
             }"""),
+])
+edit("crates/ssd-hd/src/art.rs", [
+("""        let mut out = Vec::new();
+        for members in groups {
+            if members.len() < 40 {""",
+"""        let mut out = Vec::new();
+        let mut claimed: rustc_hash::FxHashSet<(i32, i32)> = rustc_hash::FxHashSet::default();
+        for members in groups {
+            if members.len() < 40 {"""),
 ])
