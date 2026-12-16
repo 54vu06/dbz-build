@@ -289,11 +289,15 @@ edit("crates/ssd-game/src/menu/status.rs", [
         // 7E:FAEC-FAED is the record's offset, stored by the builder itself (25:9588, TYA; STA, sixteen bits): its high
         // byte is 0 but for the ninth record. The HD page does not run the builder, so the byte is computed, not read.
         let high = (record.checked_sub(0x7E_0B00)? >> 8) & 0xFF;
-        let ginyu = high == 0
-            && !in_set(unit)
-            && (unit == 0x31 || (at(0x7E_F820) == 0xA5 && at(0x7E_F821) == offset));
+        let swapped = high == 0 && at(0x7E_F820) == 0xA5 && at(0x7E_F821) == offset;
+        let ginyu = high == 0 && !in_set(unit) && (unit == 0x31 || swapped);
+        // fix_ginyu_goku_1216 (22:9830, FAEF = A6): our Ginyu in a body of the set (Goku 39) keeps the body's list and
+        // gets Super Saiyan (36), then Ginyu's Limit Burst (2F) and Body Change (2E).
+        let ginyu3 = swapped && in_set(unit);
         // 11:95E3: fewer than 3 slots (Ginyu) or 5 (the others) make 5.
-        let total = if ginyu {
+        let total = if ginyu3 {
+            if count < 3 { 5 } else { count + 3 }
+        } else if ginyu {
             if count < 3 { 5 } else { count + 2 }
         } else if count < 5 {
             5
@@ -304,9 +308,11 @@ edit("crates/ssd-game/src/menu/status.rs", [
         for slot in 1..=total {
             let at_slot = if slot == total { 0 } else { slot };
             let id = if at_slot == 0 {
-                if in_set(unit) { 0x36 } else { 0x2E }
-            } else if ginyu && at_slot + 1 == total {
-                if in_set(unit) { 0x36 } else { 0x2F }
+                if ginyu3 { 0x2E } else if in_set(unit) { 0x36 } else { 0x2E }
+            } else if (ginyu || ginyu3) && at_slot + 1 == total {
+                if ginyu3 { 0x2F } else if in_set(unit) { 0x36 } else { 0x2F }
+            } else if ginyu3 && at_slot + 2 == total {
+                0x36
             } else if count >= at_slot {
                 list.get(usize::from(at_slot)).copied().unwrap_or(0xFF)
             } else {
