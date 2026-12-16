@@ -4594,3 +4594,105 @@ edit("crates/ssd-menus/src/screens/status.rs", [
     }
 """),
 ])
+
+# ---- 2026-12-16：地圖上相鄰站立的人物拆開配對（基紐特戰隊登場後在地圖排成一列，HD 圖沒套上）----
+# 地圖精靈依「同調色盤、方框相距 2 px 內」分群；特戰隊幾人共用調色盤 2、肩並肩站，四個人被併成一群（79 px 寬），
+# 素材包沒有這種合體圖，refine_field 原本只會試著拿掉 1～2 個精靈，整群退回像素圖。實機 SSD_POSE_DIAG 量到：
+# 依像素 8 向連通拆開後，基紐（15x23）與吉斯（15x19）各自與素材包 field-frieza-force 的鍵值完全相同。
+# 修法：沒有美術的地圖群，若依像素連通可拆成 2 塊以上、且至少一塊有美術，就換成拆開後的各塊（沒美術的塊照舊畫像素）。
+edit("crates/ssd-hd/src/art/poses.rs", [
+("""    let mut out: Vec<Pose> =
+        found.into_iter().enumerate().filter(|(n, _)| !dropped[*n]).map(|(_, p)| p).collect();
+    out.extend(added);
+    out
+}
+""",
+"""    // Figures that stand side by side: one group of several figures of one palette (the Ginyu squad
+    // in a row) is split where its pixels do not touch, when one of the pieces has art
+    for &a in &bare {
+        if dropped[a] {
+            continue;
+        }
+        let members = of_mask(found[a].sprites);
+        if members.len() < 2 {
+            continue;
+        }
+        let pieces = pixel_components(&members);
+        if pieces.len() < 2 {
+            continue;
+        }
+        let poses: Vec<Pose> = pieces
+            .iter()
+            .filter_map(|piece| {
+                let part: Vec<&Sprite> = piece.iter().map(|&i| members[i]).collect();
+                field_pose(&part, log, view, LEFTOVER_MIN)
+            })
+            .collect();
+        if poses.iter().any(|pose| has_art(pose)) {
+            dropped[a] = true;
+            added.extend(poses);
+        }
+    }
+    let mut out: Vec<Pose> =
+        found.into_iter().enumerate().filter(|(n, _)| !dropped[*n]).map(|(_, p)| p).collect();
+    out.extend(added);
+    out
+}
+
+/// The sets of `sprites` whose opaque pixels touch (one pixel apart, diagonals too), as lists of
+/// indexes into `sprites`: the figures of a group of several that stand side by side.
+fn pixel_components(sprites: &[&Sprite]) -> Vec<Vec<usize>> {
+    fn find(parent: &mut [usize], mut i: usize) -> usize {
+        while parent[i] != i {
+            parent[i] = parent[parent[i]];
+            i = parent[i];
+        }
+        i
+    }
+    let opaque: Vec<std::collections::HashSet<(i32, i32)>> = sprites
+        .iter()
+        .map(|s| {
+            let mut set = std::collections::HashSet::new();
+            for row in 0..s.h {
+                for col in 0..s.w {
+                    if s.pix.get(row * s.w + col).copied().unwrap_or(0) != 0 {
+                        set.insert((s.x + col as i32, s.y + row as i32));
+                    }
+                }
+            }
+            set
+        })
+        .collect();
+    let n = sprites.len();
+    let mut parent: Vec<usize> = (0..n).collect();
+    for i in 0..n {
+        for j in i + 1..n {
+            let (a, b) = (sprites[i], sprites[j]);
+            if a.x - 1 > b.x + b.w as i32
+                || b.x - 1 > a.x + a.w as i32
+                || a.y - 1 > b.y + b.h as i32
+                || b.y - 1 > a.y + a.h as i32
+            {
+                continue;
+            }
+            let touch = opaque[i].iter().any(|&(x, y)| {
+                (-1..=1).any(|dx| (-1..=1).any(|dy| opaque[j].contains(&(x + dx, y + dy))))
+            });
+            if touch {
+                let (ri, rj) = (find(&mut parent, i), find(&mut parent, j));
+                parent[ri] = rj;
+            }
+        }
+    }
+    let mut groups: Vec<(usize, Vec<usize>)> = Vec::new();
+    for i in 0..n {
+        let root = find(&mut parent, i);
+        match groups.iter_mut().find(|(r, _)| *r == root) {
+            Some((_, group)) => group.push(i),
+            None => groups.push((root, vec![i])),
+        }
+    }
+    groups.into_iter().map(|(_, group)| group).filter(|g| !g.is_empty()).collect()
+}
+"""),
+])
