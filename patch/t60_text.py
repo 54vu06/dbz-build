@@ -107,6 +107,16 @@ LINES4_HK = {
 }
 SET.update(LINES4_TW)
 
+# 2026-12-17：12-15／12-16 的 Rush 字幕修正原本只改了本機 tsv，啟動器每次啟動用內建表覆蓋 → 沒生效，在此補上。
+# battle:183（訊息 0xB7）：T60 只剩超賽變身在用（ROM 已改 "Transform!!!!"），原譯「悟空的超元氣彈！！」。
+# block:0x4D：KI 不足視窗第二列只留「元氣彈嗎？」，「是／否」由選單塊 0x4C 的 Yes／No 對到。
+FIX1217 = {
+    'battle:183': '超賽變身！！！！{auto}',
+    'block:0x4D': 'ＫＩ不足　要放棄\\n元氣彈嗎？\\n否',
+}
+SET.update(FIX1217)
+LINES4_HK.update(FIX1217)
+
 
 def zh(text):
     lines = text.split('\n')
