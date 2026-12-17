@@ -117,6 +117,13 @@ FIX1217 = {
 SET.update(FIX1217)
 LINES4_HK.update(FIX1217)
 
+# 2026-12-17：battle:182 原為「悟空正在聚集元氣！」，基紐換到悟空身體後放元氣彈也顯示悟空 → 改用施放者名字。
+FIX1217B = {
+    'battle:182': '{name:1}正在\\n聚集元氣！{auto}',
+}
+SET.update(FIX1217B)
+LINES4_HK.update(FIX1217B)
+
 
 def zh(text):
     lines = text.split('\n')
