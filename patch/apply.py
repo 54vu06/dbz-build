@@ -4702,3 +4702,122 @@ fn pixel_components(sprites: &[&Sprite]) -> Vec<Vec<usize>> {
 }
 """),
 ])
+
+# ---- 2026-12-18：條紋淡入的片段不再畫成超賽悟空（我方基紐換悟空身體出場時短暫金髮）----
+# holding() 的快取只用姿勢鍵值（調色盤索引排列），悟空與超賽悟空排列相同、只差調色盤：同一次遊戲中先出現過超賽悟空
+# 淡入，之後黑髮悟空（含換身基紐）同樣條紋的片段就取到超賽美術，整個人畫成金髮。快取鍵改為「姿勢鍵值＋該幀調色盤」；
+# 另外片段（條紋、被螢幕邊緣切到）若頭髮不是超賽的顏色，就不准由超賽悟空的美術承接（照遊戲原圖畫，與其他角色淡入相同）。
+edit("crates/ssd-hd/src/art.rs", [
+("""        let found = match self.partials.get(&pose.key) {
+            Some(found) => *found,
+            None => {
+                let found = partial::containing_either(&self.pack.art, row, pose);
+                if self.partials.len() >= PARTIAL_CACHE {
+                    self.partials.clear();
+                }
+                self.partials.insert(pose.key, found);""",
+"""        // (the colours are part of the key: Goku's and Super Saiyan Goku's poses have the same pixels, and a piece of one
+        // that was held by the other's art must not be so for the other's colours, 2026-12-18)
+        let cache_key = row.iter().flatten().fold(pose.key ^ 0xCBF2_9CE4_8422_2325, |hash, &byte| {
+            (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01B3)
+        });
+        let found = match self.partials.get(&cache_key) {
+            Some(found) => *found,
+            None => {
+                let found = partial::containing_either(&self.pack.art, row, pose);
+                if self.partials.len() >= PARTIAL_CACHE {
+                    self.partials.clear();
+                }
+                self.partials.insert(cache_key, found);"""),
+("""            let held_wrong = !shaped && !partial::draws(palette, &rows[n], pose);""",
+"""            // (a piece held by Super Saiyan Goku's art where the hair is not his: Ginyu in Goku's body fading in, 2026-12-18)
+            let held_wrong = !shaped
+                && (!partial::draws(palette, &rows[n], pose)
+                    || (self.unit_of(at).contains(SUPER_SAIYAN_GOKU_MARK) && !self.super_saiyan_hair(&rows[n])));"""),
+])
+
+# ---- 2026-12-18：被螢幕邊緣切到的片段，承接的美術在畫面內不可多出像素（追蹤氣圓斬從左緣飛入時閃一格黑白色塊）----
+# 片段（不是條紋）若由一張大美術「包住」：該美術在片段所在的欄（片段的上下方）或所在的列（片段的左右方）多出的像素，
+# 有一個以上方向，就表示美術會畫到畫面內遊戲根本沒畫的地方（光盤被 field-fg-f440b14037 等大圖承接，畫成黑白人形）。
+# 真正被單一邊緣切到的片段，多出的部分只會在那一邊。
+edit("crates/ssd-hd/src/art.rs", [
+("""        if stripy_permille(pose) < STRIPY_PARTIAL {
+            let shown = pose.arr.iter().filter(|&&c| c != 0).count() as u32;
+            if shown * 100 < object.opaque() * CUT_MIN_SHARE {
+                return None;
+            }
+        }""",
+"""        if stripy_permille(pose) < STRIPY_PARTIAL {
+            let shown = pose.arr.iter().filter(|&&c| c != 0).count() as u32;
+            if shown * 100 < object.opaque() * CUT_MIN_SHARE {
+                return None;
+            }
+            // (the art beside the piece, in its columns or in its rows: only the side the screen's edge hides may have
+            // any, 2026-12-18)
+            let (ow, oh) = (usize::from(object.width), usize::from(object.height));
+            let (px, py) = (dx.max(0) as usize, dy.max(0) as usize);
+            let (pr, pb) = ((px + pose.w).min(ow), (py + pose.h).min(oh));
+            let count = |xs: std::ops::Range<usize>, ys: std::ops::Range<usize>| {
+                ys.flat_map(|y| xs.clone().map(move |x| (x, y)))
+                    .filter(|&(x, y)| object.opaque_at(if mirrored { ow - 1 - x } else { x }, y))
+                    .count()
+            };
+            let sides = [count(0..px, py..pb), count(pr..ow, py..pb), count(px..pr, 0..py), count(px..pr, pb..oh)];
+            if sides.iter().filter(|&&n| n > 2).count() > 1 {
+                return None;
+            }
+        }"""),
+])
+
+# ---- 2026-12-18：art-override\\krillin\\ — 克林新姿勢（追蹤氣圓斬的朝右特寫，ROM 姿勢組 5 第 0x1F 號）的 HD 圖 ----
+# key-<key>.png＋key-<key>.pose：與 super-vegeta 的 keyed 圖相同格式，但不限顏色（id 無後綴，依鍵值精確比對），
+# 調色盤取克林美術（特寫 gallery-party-krillin-u10-018 優先）。
+edit("crates/ssd-hd/src/pack.rs", [
+("""pub const NORMAL_GOKU_DIR: &str = "goku";""",
+ """pub const NORMAL_GOKU_DIR: &str = "goku";
+/// The folder in [`ART_OVERRIDE`] of Krillin's poses the ROM adds (`key-<key>.png` with `key-<key>.pose`, drawn by key in
+/// any colours, the palette Krillin's art's).
+pub const KRILLIN_DIR: &str = "krillin";"""),
+("""        self.normal_goku_override(&dir.join(NORMAL_GOKU_DIR), &mut found);
+        self.ending_goku_override(""",
+ """        self.normal_goku_override(&dir.join(NORMAL_GOKU_DIR), &mut found);
+        self.krillin_override(&dir.join(KRILLIN_DIR), &mut found);
+        self.ending_goku_override("""),
+("""    /// The pictures of `dir` (the [`NORMAL_GOKU_DIR`] of [`ART_OVERRIDE`], patch 0051) added to `found`: the pack has only""",
+ """    /// The keyed pictures of `dir` ([`KRILLIN_DIR`]) added to `found`: poses of their key in Krillin's colours (the close-up's
+    /// first), found by key only (their silhouette is empty), drawn in any colours.
+    fn krillin_override(&self, dir: &Path, found: &mut ArtOverride) {
+        let mut palettes: Vec<(bool, Palette)> = found
+            .objects
+            .iter()
+            .filter(|object| {
+                object.id.contains("krillin") && object.palette.mask != 0 && !object.override_only()
+            })
+            .map(|object| (object.id != "gallery-party-krillin-u10-018", object.palette))
+            .collect();
+        palettes.sort_by_key(|&(other, _)| other);
+        let added = OnlyFor {
+            folder: KRILLIN_DIR,
+            suffix: "",
+            whose: "Krillin",
+            hair: 0,
+            effect: None,
+            palettes: palettes.into_iter().map(|(_, palette)| palette).collect(),
+            keyed: true,
+        };
+        Self::add_keyed_poses(dir, &added, found);
+    }
+
+    /// The pictures of `dir` (the [`NORMAL_GOKU_DIR`] of [`ART_OVERRIDE`], patch 0051) added to `found`: the pack has only"""),
+])
+edit("launcher/src/main.rs", [
+("""            || [ART_SUPER_VEGETA, ART_GOKU, ART_ENDING_GOKU, ART_VARIANTS, ART_SSJ_LIGHTNING, ART_SUPER_GOHAN, "faces"].iter().any(|folder| {""",
+ """            || [ART_SUPER_VEGETA, ART_GOKU, ART_ENDING_GOKU, ART_VARIANTS, ART_SSJ_LIGHTNING, ART_SUPER_GOHAN, "faces", "krillin"].iter().any(|folder| {"""),
+("""    let keyed_pose = |file: &str| {
+        file.strip_prefix(ART_SUPER_VEGETA)
+            .and_then(|rest| rest.strip_prefix('/'))""",
+ """    let keyed_pose = |file: &str| {
+        file.strip_prefix(ART_SUPER_VEGETA)
+            .or_else(|| file.strip_prefix("krillin"))
+            .and_then(|rest| rest.strip_prefix('/'))"""),
+])
