@@ -4821,3 +4821,15 @@ edit("launcher/src/main.rs", [
             .or_else(|| file.strip_prefix("krillin"))
             .and_then(|rest| rest.strip_prefix('/'))"""),
 ])
+
+# ---- 2026-12-18：超賽變身光環特寫，頭髮是超賽顏色就畫超賽悟空（我方基紐換悟空身體、用過界王拳再超賽變身時光環裡黑髮）----
+# unit_for() 在隊伍沒有 $3B（正式超賽悟空）時只看調色盤遠近；T60 的「超賽變身」招式（單位 3A／3C）光環特寫的姿勢
+# battle-goku-903／battle-goku-ssj-903 比較結果不是「超賽較近」，就畫成黑髮悟空。頭髮（14、15）與超賽悟空美術完全相同時，
+# 一定是超賽：普通悟空是黑髮、界王拳是紅髮，都不會相同，所以不影響其他場面。
+edit("crates/ssd-hd/src/art.rs", [
+("""                // Without `$3B` only colours strictly nearer the Super Saiyan art's make him one
+                colours == Some(std::cmp::Ordering::Greater)""",
+"""                // Without `$3B` only colours strictly nearer the Super Saiyan art's make him one, or his hair in the Super
+                // Saiyan's colours (the transformation of the move, units $3A and $3C, 2026-12-18)
+                colours == Some(std::cmp::Ordering::Greater) || self.super_saiyan_hair(row)"""),
+])
