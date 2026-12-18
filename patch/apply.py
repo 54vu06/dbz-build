@@ -4831,9 +4831,16 @@ edit("crates/ssd-hd/src/art.rs", [
                 colours == Some(std::cmp::Ordering::Greater)""",
 """                // Without `$3B` only colours strictly nearer the Super Saiyan art's make him one, or his hair in the Super
                 // Saiyan's colours (the transformation of the move, units $3A and $3C, 2026-12-18)
-                colours == Some(std::cmp::Ordering::Greater) || self.super_saiyan_hair(row)"""),
+                colours == Some(std::cmp::Ordering::Greater) || self.super_saiyan_hair(row) || {
+                    // (or both hair colours yellow, as the aura close-up of the move draws them: `$03FF` twice; the pack has
+                    // Super Saiyan art of that pose, `battle-goku-ssj-900`, 2026-12-18)
+                    let yellow = |c: [u8; 3]| c[0] >= 0xC0 && c[1] >= 0xC0 && c[2] < 0x60;
+                    yellow(row[14]) && yellow(row[15])
+                }"""),
 ])
 
+# ---- 2026-12-18（三）：光環特寫的姿勢素材包其實有超賽版（battle-goku-ssj-900，與 battle-goku-903 同一鍵值）；
+#      unit_for() 改為頭髮兩格都是黃色也選超賽悟空。下面（二）的規則只在沒有超賽版時作用，保留。
 # ---- 2026-12-18（二）：超賽變身光環特寫，素材包沒有超賽版的姿勢就保留遊戲原圖（金髮），不畫黑髮悟空 ----
 # 光環特寫的姿勢（雙手高舉，battle-goku-903）素材包只有普通悟空的圖，沒有超賽版；上一段 unit_for() 的修正因此用不到。
 # 這張圖的頭髮是描邊的黑色，換色也變不成金色，所以頭髮（14、15）是超賽顏色或兩格都是黃色（光環特寫實測 $03FF、$03FF），
