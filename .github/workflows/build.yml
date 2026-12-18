@@ -31,6 +31,10 @@ jobs:
           Copy-Item src/translations/zh-tw/zh-tw.tsv,src/translations/zh-tw/ui-zh-tw.tsv,src/translations/zh-hk/zh-hk.tsv,src/translations/zh-hk/ui-zh-hk.tsv,src/NOTICE.md,src/re/symbols.toml $a
           Copy-Item src/LICENSE "$a/LICENSE.txt"
           Copy-Item src/translations/zh-tw/fonts/* "$a/fonts/"
+          # 文楷沒有「㗅」(U+35C5)，悟飯超賽變身字幕要用：以文楷自己的口字旁＋胡合成（OFL 允許修改，無保留字型名稱）
+          python -m pip install --quiet fonttools
+          python overlay/patch/add_glyph_35c5.py "$a/fonts/LXGWWenKaiTC-Regular.ttf" "$a/fonts/tmp35c5.ttf"
+          Move-Item -Force "$a/fonts/tmp35c5.ttf" "$a/fonts/LXGWWenKaiTC-Regular.ttf"
           Copy-Item src/translations/zh-tw/licenses/* "$a/licenses/"
           Expand-Archive overlay/assets.zip -DestinationPath "$a" -Force
 
