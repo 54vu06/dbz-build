@@ -4872,3 +4872,14 @@ edit("crates/ssd-hd/src/art.rs", [
             }
         }"""),
 ])
+
+# ---- 2026-12-19：超賽悟飯魔閃光推掌，905 也畫在特效前 ----
+# 上游只對 super-gohan\battle-gohan-909 開「圖畫在遊戲特效前」（光球精靈、光束白色 BG 格子），
+# 但這套 ROM 的魔閃光聚氣與推掌都配對到 battle-gohan-905（super-gohan\909 染紅實測整段沒出現）；
+# 905 的圖手比遊戲原圖長，被光束白格切成 L 形方塊。只在單位 3F（Condition::SuperSaiyanGohan）的 super-gohan 圖作用，
+# 普通悟飯（09）照舊。
+edit("crates/ssd-hd/src/art.rs", [
+("""                    && self.pack.art.objects()[real(*at)].id == SUPER_GOHAN_PUSH;""",
+ """                    && [SUPER_GOHAN_PUSH, "battle-gohan-905"]
+                        .contains(&self.pack.art.objects()[real(*at)].id.as_str());"""),
+])
