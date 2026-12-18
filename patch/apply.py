@@ -4833,3 +4833,32 @@ edit("crates/ssd-hd/src/art.rs", [
                 // Saiyan's colours (the transformation of the move, units $3A and $3C, 2026-12-18)
                 colours == Some(std::cmp::Ordering::Greater) || self.super_saiyan_hair(row)"""),
 ])
+
+# ---- 2026-12-18（二）：超賽變身光環特寫，素材包沒有超賽版的姿勢就保留遊戲原圖（金髮），不畫黑髮悟空 ----
+# 光環特寫的姿勢（雙手高舉，battle-goku-903）素材包只有普通悟空的圖，沒有超賽版；上一段 unit_for() 的修正因此用不到。
+# 這張圖的頭髮是描邊的黑色，換色也變不成金色，所以頭髮（14、15）是超賽顏色、素材包又沒有超賽版時，保留遊戲的原圖。
+# 只在頭髮是超賽顏色時作用：普通悟空（黑髮）、界王拳（紅髮）不受影響；有超賽版姿勢的照舊由 unit_for() 選超賽圖。
+edit("crates/ssd-hd/src/art.rs", [
+("""        if self.normal_goku_in_super_saiyan_art(pose, at, row) {
+            return false;
+        }""",
+"""        if self.normal_goku_in_super_saiyan_art(pose, at, row) {
+            return false;
+        }
+        // Goku's normal art, whose hair is the black of its outline, for a pose the pack has no Super Saiyan art for, in a
+        // frame that colours his hair as the Super Saiyan's (the aura close-up of the move, units $3A and $3C, 2026-12-18):
+        // the pose keeps the game's sprite, gold, instead of a black-haired Goku
+        if self.super_saiyan_hair(row) {
+            let unit = self.unit_of(at);
+            if unit.contains(GOKU_MARK)
+                && !unit.contains(SUPER_SAIYAN_GOKU_MARK)
+                && !(object.palette.mask & GOKU_HAIR == GOKU_HAIR && !recolour::merges(&object.palette, row))
+                && !self
+                    .candidates(pose)
+                    .iter()
+                    .any(|&(at, _)| self.unit_of(at).contains(SUPER_SAIYAN_GOKU_MARK))
+            {
+                return false;
+            }
+        }"""),
+])
